@@ -39,6 +39,12 @@ export interface SemanticLoaderDeps {
   store: SemanticStore;
   now: () => number;
   ttlMs?: number;
+  collectionName?: string;
+}
+
+function buildSemanticCacheKey(commerceId: string, collectionName?: string): string {
+  const ns = (collectionName || 'semantic_index').trim() || 'semantic_index';
+  return ns === 'semantic_index' ? commerceId : `${commerceId}:${ns}`;
 }
 
 export function createSemanticIndexLoader() {
@@ -51,13 +57,14 @@ export function createSemanticIndexLoader() {
   ): Promise<SemanticIndex | null> => {
     const now = deps.now();
     const ttlMs = deps.ttlMs ?? SEMANTIC_CACHE_TTL_MS;
+    const cacheKey = buildSemanticCacheKey(commerceId, deps.collectionName);
 
-    const cached = cache.get(commerceId);
+    const cached = cache.get(cacheKey);
     if (cached && cached.expiresAt > now) {
       return cached.index;
     }
 
-    const pending = inFlight.get(commerceId);
+    const pending = inFlight.get(cacheKey);
     if (pending) {
       return pending;
     }
@@ -67,7 +74,7 @@ export function createSemanticIndexLoader() {
         // 1. Read `meta` first (1 Firestore read)
         const meta = await deps.store.readMeta();
         if (!meta || meta.gen <= 0 || meta.shardCount <= 0) {
-          cache.set(commerceId, {
+          cache.set(cacheKey, {
             index: null,
             gen: 0,
             expiresAt: deps.now() + Math.min(ttlMs, SEMANTIC_EMPTY_CACHE_TTL_MS),
@@ -77,7 +84,7 @@ export function createSemanticIndexLoader() {
 
         // 2. If generation did NOT change since last cached load, skip reading shards (0 extra reads!)
         if (cached && cached.index && cached.gen === meta.gen) {
-          cache.set(commerceId, {
+          cache.set(cacheKey, {
             index: cached.index,
             gen: meta.gen,
             expiresAt: deps.now() + ttlMs,
@@ -96,7 +103,7 @@ export function createSemanticIndexLoader() {
         }
 
         const built = buildSemanticIndexFromItems(meta.gen, allItems);
-        cache.set(commerceId, {
+        cache.set(cacheKey, {
           index: built,
           gen: meta.gen,
           expiresAt: deps.now() + ttlMs,
@@ -106,20 +113,29 @@ export function createSemanticIndexLoader() {
         // Graceful degradation (D5): return stale index if present, otherwise null — never throw
         return cached?.index ?? null;
       } finally {
-        inFlight.delete(commerceId);
+        inFlight.delete(cacheKey);
       }
     })();
 
-    inFlight.set(commerceId, promise);
+    inFlight.set(cacheKey, promise);
     return promise;
   };
 
-  const invalidate = (commerceId?: string) => {
-    if (commerceId) {
-      cache.delete(commerceId);
-    } else {
+  const invalidate = (commerceId?: string, collectionName?: string) => {
+    if (!commerceId) {
       cache.clear();
+      return;
     }
+    if (collectionName) {
+      cache.delete(buildSemanticCacheKey(commerceId, collectionName));
+      return;
+    }
+    cache.delete(commerceId);
+    Array.from(cache.keys()).forEach((k) => {
+      if (k.startsWith(`${commerceId}:`)) {
+        cache.delete(k);
+      }
+    });
   };
 
   return { load, invalidate };
@@ -134,6 +150,9 @@ export function loadSemanticIndex(
   return defaultLoader.load(commerceId, deps);
 }
 
-export function clearDefaultSemanticIndexCache(commerceId?: string): void {
-  defaultLoader.invalidate(commerceId);
+export function clearDefaultSemanticIndexCache(
+  commerceId?: string,
+  collectionName?: string
+): void {
+  defaultLoader.invalidate(commerceId, collectionName);
 }

@@ -44,11 +44,17 @@ export interface FirestoreDbLike {
  */
 export class FirestoreSemanticStore implements SemanticStore {
   private readonly commerceId: string;
+  public readonly collectionName: string;
   private firestore: FirestoreDbLike | null | undefined;
 
-  constructor(commerceId: string, firestoreInstance?: FirestoreDbLike | null) {
+  constructor(
+    commerceId: string,
+    firestoreInstance?: FirestoreDbLike | null,
+    collectionName: string = 'semantic_index'
+  ) {
     this.commerceId = commerceId;
     this.firestore = firestoreInstance;
+    this.collectionName = collectionName;
   }
 
   private async resolveFirestore(): Promise<FirestoreDbLike> {
@@ -67,7 +73,7 @@ export class FirestoreSemanticStore implements SemanticStore {
     return fsDb
       .collection('comercios')
       .doc(this.commerceId)
-      .collection('semantic_index')
+      .collection(this.collectionName)
       .doc(docId);
   }
 

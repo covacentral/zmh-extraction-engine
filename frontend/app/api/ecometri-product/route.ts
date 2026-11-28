@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { guardEcometriCommerceResolver } from '../../../lib/catalog/resolve';
 import { resolveCommerce } from '../../../lib/commerceResolver';
 import { createEcometriProductHandler } from '../../../lib/ecometri/productDetail';
 
 export const dynamic = 'force-dynamic';
 
 const executeProductDetail = createEcometriProductHandler({
-  resolveCommerceFn: resolveCommerce,
+  resolveCommerceFn: guardEcometriCommerceResolver(resolveCommerce),
   fetchFn: fetch,
 });
 

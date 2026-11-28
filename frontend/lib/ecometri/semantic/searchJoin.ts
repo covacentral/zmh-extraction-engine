@@ -45,6 +45,12 @@ export function toPublicProductDTO(enriched: EnrichedProduct): ProductDTO {
   if (enriched.matchType !== undefined) {
     dto.matchType = enriched.matchType;
   }
+  if (enriched.wholesalePrice !== undefined) {
+    dto.wholesalePrice = enriched.wholesalePrice;
+  }
+  if (enriched.wholesaleMin !== undefined) {
+    dto.wholesaleMin = enriched.wholesaleMin;
+  }
   return dto;
 }
 

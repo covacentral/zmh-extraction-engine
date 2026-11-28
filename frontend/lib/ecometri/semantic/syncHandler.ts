@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import { resolveCatalogProvider } from '../../catalog/resolve';
+import type { CommerceDoc } from '../../catalog/types';
 import type { ResolvedCommerce } from '../../commerceResolver';
 import { createHttpGeminiClient, type GeminiClient } from '../geminiClient';
 import {
@@ -39,7 +41,7 @@ export interface SyncRequestInput {
 
 export interface SyncHandlerResult {
   status: number;
-  body: SyncResponseBody | { error: string };
+  body: SyncResponseBody | { skipped: 'provider-inactive' } | { error: string };
 }
 
 /**
@@ -136,9 +138,24 @@ export function createEcometriSyncHandler({
     }
 
     const resolved = await resolveCommerceFn(commerceParam);
-    const cfg = resolved?.data?.ecometri;
+    if (!resolved) {
+      return {
+        status: 404,
+        body: { error: 'Comercio no habilitado para sincronizacion.' },
+      };
+    }
+
+    // D11 safety net: when commerce has pivoted away from Ecometri (or disabled it),
+    // return 200 { skipped: 'provider-inactive' } with zero network, Gemini, or Firestore semantic calls.
+    if (resolveCatalogProvider(resolved.data as CommerceDoc) !== 'ecometri') {
+      return {
+        status: 200,
+        body: { skipped: 'provider-inactive' },
+      };
+    }
+
+    const cfg = resolved.data?.ecometri;
     if (
-      !resolved ||
       !cfg ||
       cfg.enabled !== true ||
       typeof cfg.storeBaseUrl !== 'string' ||

@@ -123,7 +123,7 @@ export async function readStoredItemsFromStore(
 }
 
 export interface SyncExecutionOptions {
-  cfg: EcometriConfig;
+  cfg?: EcometriConfig;
   liveProducts: LiveProduct[];
   store: SemanticStore;
   geminiClient?: GeminiClient;
@@ -138,6 +138,8 @@ export interface SyncExecutionOptions {
   dryRun?: boolean;
   now?: () => number;
   fetchFn?: typeof fetch;
+  fetchImageInputFn?: (liveProd: LiveProduct) => Promise<ImageInput>;
+  unusableImagePolicy?: 'failed' | 'text-only';
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   onCheckpoint?: (accumulatedItems: SemanticItem[]) => Promise<void> | void;
 }
@@ -264,9 +266,12 @@ export async function runCatalogEnrichmentSync(
 
     const batchInputs: ImageInput[] = await Promise.all(
       chunk.map(async (liveProd): Promise<ImageInput> => {
+        if (opts.fetchImageInputFn) {
+          return opts.fetchImageInputFn(liveProd);
+        }
         const thumb = await fetchThumbnailAsBase64(
           liveProd.imageUrl,
-          opts.cfg.allowedImageHost,
+          opts.cfg?.allowedImageHost || '',
           { fetchFn: opts.fetchFn }
         );
         return {
@@ -284,11 +289,29 @@ export async function runCatalogEnrichmentSync(
     const downloadFailed = batchInputs.filter((x) => !x.imageBase64);
 
     for (const badThumb of downloadFailed) {
-      workingById.set(
-        badThumb.ecometriId,
-        buildFailedSemanticItem(badThumb, promptVersion, nowIso())
-      );
-      failed += 1;
+      if (opts.unusableImagePolicy === 'text-only') {
+        // D8: disallowed/avif or missing image degrades cleanly to `source: 'text-only'`
+        workingById.set(
+          badThumb.ecometriId,
+          buildTextOnlySemanticItem(
+            {
+              ecometriId: badThumb.ecometriId,
+              sku: badThumb.sku,
+              title: badThumb.rawTitle,
+              imageKey: badThumb.imageKey,
+            },
+            promptVersion,
+            nowIso()
+          )
+        );
+        processed += 1;
+      } else {
+        workingById.set(
+          badThumb.ecometriId,
+          buildFailedSemanticItem(badThumb, promptVersion, nowIso())
+        );
+        failed += 1;
+      }
     }
 
     if (downloadable.length > 0) {

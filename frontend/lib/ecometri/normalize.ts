@@ -22,7 +22,8 @@ const copFormatter = new Intl.NumberFormat('es-CO', {
   maximumFractionDigits: 0,
 });
 
-export function formatCop(amount: number): string {
+export function formatCop(amount: number | null | undefined): string {
+  if (amount === null || amount === undefined) return 'Consultar precio';
   if (!Number.isFinite(amount)) return '$ 0';
   return copFormatter.format(Math.round(amount));
 }

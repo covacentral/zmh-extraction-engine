@@ -1,7 +1,7 @@
 {
   "crons": [
     {
-      "path": "/api/ecometri-sync?commerce=bodega-mayorista-monteria",
+      "path": "/api/surtio-sync?commerce=bodega-mayorista-monteria",
       "schedule": "0 8 * * *"
     }
   ]

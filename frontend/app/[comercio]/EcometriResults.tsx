@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { CatalogProviderId } from '../../lib/catalog/types';
+import { useCatalogSearch } from '../../lib/catalog/useCatalogSearch';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDTO } from '../../lib/ecometri/types';
-import { useEcometriSearch } from '../../lib/ecometri/useEcometriSearch';
 import ProductQuickView from './ProductQuickView';
 
 interface EcometriResultsProps {
   commerceId: string;
   searchQuery: string;
+  provider?: CatalogProviderId;
 }
 
 const ChevronRightSmall = () => (
@@ -47,10 +49,14 @@ const ImagePlaceholder = () => (
   </svg>
 );
 
-export default function EcometriResults({ commerceId, searchQuery }: EcometriResultsProps) {
+export default function EcometriResults({
+  commerceId,
+  searchQuery,
+  provider = 'ecometri',
+}: EcometriResultsProps) {
   const trimmed = searchQuery.trim();
   const { items, total, hasMore, status, isLoadingMore, error, loadMore } =
-    useEcometriSearch(commerceId, trimmed, true);
+    useCatalogSearch(commerceId, trimmed, provider, true);
 
   const [selectedProduct, setSelectedProduct] = useState<ProductDTO | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -221,6 +227,7 @@ export default function EcometriResults({ commerceId, searchQuery }: EcometriRes
 
       <ProductQuickView
         commerceId={commerceId}
+        provider={provider}
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
       />

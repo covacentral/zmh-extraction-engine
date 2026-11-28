@@ -26,7 +26,7 @@ export interface EcometriClientConfig {
 }
 
 export type VisualMatchType = 'exact' | 'similar';
-export type DescriptionSource = 'ecometri' | 'ai';
+export type DescriptionSource = 'ecometri' | 'surtio' | 'ai';
 
 export interface ProductAttributesDTO {
   brand: string | null;
@@ -40,7 +40,9 @@ export interface ProductDTO {
   title: string;
   displayTitle?: string;
   sku: string | null;
-  priceCop: number;           // entero COP
+  priceCop: number | null;     // entero COP, o null cuando data-unpriced="true"
+  wholesalePrice?: number | null;
+  wholesaleMin?: number | null;
   inStock: boolean;
   imageUrl: string | null;
   description: string | null;
@@ -59,6 +61,9 @@ export interface ProductDetailDTO {
   sku: string | null;
   inStock: boolean | null;
   description: string | null;
+  priceCop?: number | null;
+  wholesalePrice?: number | null;
+  wholesaleMin?: number | null;
 }
 
 export interface EcometriSearchResponse {

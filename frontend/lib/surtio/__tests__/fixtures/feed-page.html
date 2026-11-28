@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<body>
+  <main class="zzp-grid">
+    <!-- Cover card on page 1: must be discarded -->
+    <div class="zzp__card zzp__card--cover" data-zzp-card data-handle="all" data-title="Catalogo Mayorista Completo" data-ref="" data-unit="0" data-min="1" data-unit-detal="0" data-min-detal="1" data-unpriced="false" data-url="https://bodegamayorista.surtio.app/catalogos/all">
+      <img src="//bodegamayorista.surtio.app/i/00000000-0000-4000-8000-000000000000?w=720" alt="Portada" />
+    </div>
+
+    <!-- Standard priced product with detal + mayorista -->
+    <div class="zzp__card" data-zzp-card data-handle="parlante-bluetooth-karaoke-801460" data-title="Parlante Bluetooth &amp; Karaoke RGB" data-ref="801460" data-unit="7000000" data-min="3" data-unit-detal="8000000" data-min-detal="1" data-unpriced="false" data-url="https://bodegamayorista.surtio.app/productos/parlante-bluetooth-karaoke-801460">
+      <div class="zzp__media">
+        <img src="//bodegamayorista.surtio.app/i/a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d?w=720" alt="Parlante 801460" />
+      </div>
+    </div>
+
+    <!-- Alphanumeric SKU product -->
+    <div class="zzp__card" data-zzp-card data-handle="parlante-portatil-boombox-4" data-title="Parlante Portatil Alta Potencia" data-ref="Boombox4" data-unit="18500000" data-min="3" data-unit-detal="21000000" data-min-detal="1" data-unpriced="false" data-url="https://bodegamayorista.surtio.app/productos/parlante-portatil-boombox-4">
+      <div class="zzp__media">
+        <img src="https://bodegamayorista.surtio.app/i/11111111-2222-4333-8444-555555555555?w=720" alt="Boombox4" />
+      </div>
+    </div>
+
+    <!-- Duplicate SKU (handle A) -->
+    <div class="zzp__card" data-zzp-card data-handle="mouse-inalambrico-negro-201389" data-title="Mouse Inalambrico Recargable Negro" data-ref="201389" data-unit="2000000" data-min="3" data-unit-detal="2400000" data-min-detal="1" data-unpriced="false" data-url="https://bodegamayorista.surtio.app/productos/mouse-inalambrico-negro-201389">
+      <img src="//bodegamayorista.surtio.app/i/22222222-3333-4444-8555-666666666666?w=720" alt="Mouse Negro" />
+    </div>
+
+    <!-- Duplicate SKU (handle B) -->
+    <div class="zzp__card" data-zzp-card data-handle="mouse-inalambrico-blanco-201389" data-title="Mouse Inalambrico Recargable Blanco" data-ref="201389" data-unit="2000000" data-min="3" data-unit-detal="2400000" data-min-detal="1" data-unpriced="false" data-url="https://bodegamayorista.surtio.app/productos/mouse-inalambrico-blanco-201389">
+      <img src="//bodegamayorista.surtio.app/i/33333333-4444-4555-8666-777777777777?w=720" alt="Mouse Blanco" />
+    </div>
+
+    <!-- Unpriced product: must map to priceCop=null, never $0 -->
+    <div class="zzp__card" data-zzp-card data-handle="macbook-air-m2-corporativo" data-title="MacBook Air M2 Corporativo" data-ref="990001" data-unit="0" data-min="1" data-unit-detal="0" data-min-detal="1" data-unpriced="true" data-url="https://bodegamayorista.surtio.app/productos/macbook-air-m2-corporativo">
+      <img src="//bodegamayorista.surtio.app/i/44444444-5555-4666-8777-888888888888?w=720" alt="MacBook" />
+    </div>
+
+    <!-- Malformed / hostile items: must be discarded without breaking valid items -->
+    <div class="zzp__card" data-zzp-card data-handle="ssrf-card" data-title="Hostil Externo" data-ref="666000" data-unit="500000" data-unit-detal="600000" data-url="https://attacker.example.com/productos/ssrf-card">
+      <img src="https://attacker.example.com/i/55555555-6666-4777-8888-999999999999?w=720" />
+    </div>
+    <div class="zzp__card" data-zzp-card data-handle="empty-title-card" data-title="   " data-ref="666001" data-unit="500000" data-unit-detal="600000" data-url="https://bodegamayorista.surtio.app/productos/empty-title-card">
+    </div>
+  </main>
+</body>
+</html>

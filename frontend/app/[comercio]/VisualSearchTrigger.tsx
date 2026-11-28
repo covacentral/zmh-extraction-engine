@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { CatalogProviderId } from '../../lib/catalog/types';
+import { resolveVisualSearchEndpoint } from '../../lib/catalog/useCatalogSearch';
 import {
   mergeVisualQuota,
   readLocalVisualQuota,
@@ -48,6 +50,7 @@ function getOrCreateDeviceId(): string {
 
 interface VisualSearchTriggerProps {
   commerceId: string;
+  provider?: CatalogProviderId;
   onStateChange: (state: VisualSearchUiState) => void;
 }
 
@@ -70,6 +73,7 @@ const CameraIcon = () => (
 
 export default function VisualSearchTrigger({
   commerceId,
+  provider = 'ecometri',
   onStateChange,
 }: VisualSearchTriggerProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -137,7 +141,7 @@ export default function VisualSearchTrigger({
         headers['X-Device-Id'] = deviceId;
       }
 
-      const resp = await fetch('/api/ecometri-visual-search', {
+      const resp = await fetch(resolveVisualSearchEndpoint(provider), {
         method: 'POST',
         signal: controller.signal,
         headers,

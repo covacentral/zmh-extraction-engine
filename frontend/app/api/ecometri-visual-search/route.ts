@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { guardEcometriCommerceResolver } from '../../../lib/catalog/resolve';
 import { resolveCommerce } from '../../../lib/commerceResolver';
 import { createCatalogIndexStore } from '../../../lib/ecometri/catalogIndex';
 import { createHttpGeminiClient } from '../../../lib/ecometri/geminiClient';
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const geminiClient = apiKey ? createHttpGeminiClient(apiKey, fetch) : null;
 
   const execute = createVisualSearchHandler({
-    resolveCommerceFn: resolveCommerce,
+    resolveCommerceFn: guardEcometriCommerceResolver(resolveCommerce),
     geminiClient,
     fetchFn: fetch,
     catalogIndexStore: sharedCatalogIndex,

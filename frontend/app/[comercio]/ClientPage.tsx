@@ -151,7 +151,18 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [activeContactTab, setActiveContactTab] = useState<string>('all');
   const [visualState, setVisualState] = useState<VisualSearchUiState>(IDLE_VISUAL_STATE);
-  const visualSearchEnabled = Boolean(data?.ecometri?.enabled && data?.ecometri?.visualSearchEnabled);
+  const activeCatalogProvider: 'ecometri' | 'surtio' | null =
+    data?.catalog?.provider === 'surtio' || data?.catalog?.provider === 'ecometri'
+      ? data.catalog.provider
+      : data?.ecometri?.enabled
+        ? 'ecometri'
+        : null;
+  const catalogSearchEnabled = activeCatalogProvider !== null;
+  const visualSearchEnabled = Boolean(
+    data?.catalog
+      ? data.catalog.visualSearchEnabled
+      : data?.ecometri?.enabled && data?.ecometri?.visualSearchEnabled
+  );
 
   if (promoJid && (!Array.isArray(promos) || promos.length === 0)) {
     promos = [promoJid];
@@ -282,7 +293,7 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
                 htmlFor="hub-catalog-search"
                 className="hub-cream-title text-[13px] font-bold leading-snug cursor-pointer select-none"
               >
-                {data?.ecometri?.enabled || showCatalogButton
+                {catalogSearchEnabled || showCatalogButton
                   ? 'Que estas buscando?'
                   : 'Buscar en este comercio'}
               </label>
@@ -309,7 +320,7 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
                     if (visualState.status !== 'idle') setVisualState(IDLE_VISUAL_STATE);
                   }}
                   placeholder={
-                    data?.ecometri?.enabled
+                    catalogSearchEnabled
                       ? 'Escribe nombre, marca o modelo...'
                       : 'Canal, asesor o enlace...'
                   }
@@ -341,6 +352,7 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
                   {visualSearchEnabled && (
                     <VisualSearchTrigger
                       commerceId={commerceId}
+                      provider={activeCatalogProvider || 'ecometri'}
                       onStateChange={(next) => {
                         setSearchQuery('');
                         setVisualState(next);
@@ -355,6 +367,7 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
             {visualSearchEnabled && visualState.status !== 'idle' && (
               <VisualSearchPanel
                 commerceId={commerceId}
+                provider={activeCatalogProvider || 'ecometri'}
                 state={visualState}
                 onSelectChip={(chip) => {
                   setVisualState(IDLE_VISUAL_STATE);
@@ -364,9 +377,13 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
               />
             )}
 
-            {/* ── ECOMETRI LIVE CATALOG SEARCH (inline inside cream card) ── */}
-            {data?.ecometri?.enabled && (
-              <EcometriResults commerceId={commerceId} searchQuery={searchQuery} />
+            {/* ── LIVE CATALOG SEARCH (inline inside cream card) ── */}
+            {catalogSearchEnabled && activeCatalogProvider && (
+              <EcometriResults
+                commerceId={commerceId}
+                searchQuery={searchQuery}
+                provider={activeCatalogProvider}
+              />
             )}
           </div>
 

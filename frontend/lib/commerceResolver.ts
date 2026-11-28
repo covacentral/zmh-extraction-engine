@@ -1,11 +1,16 @@
 import { db } from './firebaseAdmin';
 import type { EcometriConfig } from './ecometri/types';
+import type { SurtioConfig } from './surtio/types';
 
 export interface CommerceDocument {
   businessName?: string;
   avatarJid?: string;
   themeHex?: string;
+  catalog?: {
+    provider?: 'ecometri' | 'surtio' | null;
+  } | null;
   ecometri?: EcometriConfig;
+  surtio?: SurtioConfig;
   [key: string]: any;
 }
 

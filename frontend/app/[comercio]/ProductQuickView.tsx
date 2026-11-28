@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import type { CatalogProviderId } from '../../lib/catalog/types';
+import { resolveProductEndpoint } from '../../lib/catalog/useCatalogSearch';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDetailDTO, ProductDTO } from '../../lib/ecometri/types';
 
 interface ProductQuickViewProps {
   commerceId: string;
+  provider?: CatalogProviderId;
   product: ProductDTO | null;
   onClose: () => void;
 }
@@ -100,6 +103,7 @@ const PackageIcon = () => (
 
 export default function ProductQuickView({
   commerceId,
+  provider = 'ecometri',
   product,
   onClose,
 }: ProductQuickViewProps) {
@@ -130,15 +134,19 @@ export default function ProductQuickView({
     }
   }, [product]);
 
-  // Fetch SKU / availability / description lazily only when modal is open and SKU is not yet present
+  // Fetch SKU / availability / description lazily only when modal is open
   useEffect(() => {
-    if (!product || !product.slug || !commerceId || product.sku) {
+    const needsDetailFetch =
+      Boolean(product && product.slug && commerceId) &&
+      (provider === 'surtio' || !product?.sku);
+
+    if (!needsDetailFetch || !product || !product.slug) {
       setDetail(null);
       setLoadingDetail(false);
       return;
     }
 
-    const cacheKey = `${commerceId}:${product.slug}`;
+    const cacheKey = `${provider}:${commerceId}:${product.slug}`;
     const cached = detailSessionCache.get(cacheKey);
     if (cached) {
       setDetail(cached);
@@ -150,7 +158,8 @@ export default function ProductQuickView({
     setDetail(null);
     setLoadingDetail(true);
 
-    const url = `/api/ecometri-product?c=${encodeURIComponent(
+    const endpoint = resolveProductEndpoint(provider);
+    const url = `${endpoint}?c=${encodeURIComponent(
       commerceId
     )}&slug=${encodeURIComponent(product.slug)}`;
 
@@ -167,13 +176,18 @@ export default function ProductQuickView({
             sku: typeof data.sku === 'string' ? data.sku : null,
             inStock: typeof data.inStock === 'boolean' ? data.inStock : null,
             description: typeof data.description === 'string' ? data.description : null,
+            priceCop: typeof data.priceCop === 'number' ? data.priceCop : null,
+            wholesalePrice:
+              typeof data.wholesalePrice === 'number' ? data.wholesalePrice : null,
+            wholesaleMin:
+              typeof data.wholesaleMin === 'number' ? data.wholesaleMin : null,
           };
           detailSessionCache.set(cacheKey, normalized);
           setDetail(normalized);
         }
       })
       .catch(() => {
-        // Graceful degradation: keep search data visible without SKU
+        // Graceful degradation: keep search data visible without extra detail
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -184,7 +198,7 @@ export default function ProductQuickView({
     return () => {
       controller.abort();
     };
-  }, [commerceId, product]);
+  }, [commerceId, provider, product]);
 
   // Fallback for browsers without native closedby="any" (e.g., Safari)
   useEffect(() => {
@@ -230,11 +244,19 @@ export default function ProductQuickView({
   };
 
   const resolvedSku = detail?.sku ?? product?.sku ?? null;
+  const resolvedPriceCop = detail?.priceCop ?? product?.priceCop ?? null;
+  const resolvedWholesalePrice =
+    detail?.wholesalePrice ?? product?.wholesalePrice ?? null;
+  const resolvedWholesaleMin =
+    detail?.wholesaleMin ?? product?.wholesaleMin ?? null;
   const resolvedInStock =
     detail?.inStock !== null && detail?.inStock !== undefined
       ? detail.inStock
       : product?.inStock ?? true;
-  const resolvedDescription = detail?.description ?? product?.description ?? null;
+  const resolvedDescription =
+    product?.descriptionSource === 'ai'
+      ? product?.description ?? detail?.description ?? null
+      : detail?.description ?? product?.description ?? null;
   const visibleTitle = product?.displayTitle || product?.title || '';
   const visibleColors = (product?.attributes?.colors || [])
     .map((c) => (c ? c.charAt(0).toUpperCase() + c.slice(1) : ''))
@@ -330,13 +352,33 @@ export default function ProductQuickView({
                 {visibleTitle}
               </h1>
 
-              <div className="flex items-baseline gap-1.5 pt-0.5">
-                <span className="text-2xl font-black tracking-tight text-white">
-                  {formatCop(product.priceCop)}
-                </span>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
-                  COP
-                </span>
+              <div className="flex flex-col gap-1 pt-0.5">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-black tracking-tight text-white">
+                    {formatCop(resolvedPriceCop)}
+                  </span>
+                  {resolvedPriceCop !== null && (
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
+                      COP
+                    </span>
+                  )}
+                </div>
+
+                {resolvedWholesalePrice !== null && (
+                  <div className="flex flex-wrap items-baseline gap-1.5 text-xs font-medium text-white/65">
+                    <span>
+                      {resolvedWholesaleMin && resolvedWholesaleMin >= 2
+                        ? `Al por mayor (desde ${resolvedWholesaleMin} unid.):`
+                        : 'Al por mayor:'}
+                    </span>
+                    <span className="font-bold text-emerald-300">
+                      {formatCop(resolvedWholesalePrice)}
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                      COP
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

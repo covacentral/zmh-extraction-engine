@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import ClientPage from './ClientPage';
 import { db } from '../../lib/firebaseAdmin';
+import { toClientCatalogConfig } from '../../lib/catalog/resolve';
 import { resolveCommerce } from '../../lib/commerceResolver';
 import { toClientEcometriConfig } from '../../lib/ecometri/normalize';
 
@@ -58,7 +59,9 @@ export default async function ComercioServerPage({ params }: { params: { comerci
   const safeData = {
     ...data,
     buttons: enhancedButtons,
+    catalog: toClientCatalogConfig(data),
     ecometri: toClientEcometriConfig(data?.ecometri),
+    surtio: undefined,
   };
 
   return <ClientPage commerceId={commerceId} data={safeData} themeHex={data?.themeHex || '#4F46E5'} RENDER_API={RENDER_API} />;

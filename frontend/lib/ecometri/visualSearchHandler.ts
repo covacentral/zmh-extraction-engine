@@ -1,3 +1,4 @@
+import type { CatalogProvider } from '../catalog/types';
 import type { ResolvedCommerce } from '../commerceResolver';
 import {
   createCatalogIndexStore,
@@ -13,11 +14,12 @@ import {
 import { normalizeEcometriProduct } from './normalize';
 import { fetchUpstreamPage } from './searchHandler';
 import { FirestoreSemanticStore } from './semantic/firestoreStore';
+import { extractImageKey } from './semantic/imageKey';
 import {
   loadSemanticIndex,
   type SemanticLoaderDeps,
 } from './semantic/loadIndex';
-import { rankVisualWithSemantics } from './semantic/searchJoin';
+import { rankVisualWithSemantics, toPublicProductDTO } from './semantic/searchJoin';
 import type { SemanticIndex, SemanticStore } from './semantic/types';
 import type {
   EcometriConfig,
@@ -64,8 +66,23 @@ export interface VisualSearchHandlerResult {
   headers?: Record<string, string>;
 }
 
+export interface CustomVisualProviderContext {
+  commerceId: string;
+  provider: CatalogProvider;
+  semanticIndexEnabled: boolean;
+  semanticCollectionName?: string;
+  fallbackQueriesFn?: (
+    queries: string[],
+    signal: AbortSignal,
+    fetchFn: typeof fetch
+  ) => Promise<ProductDTO[][]>;
+}
+
 export interface VisualSearchHandlerDeps {
   resolveCommerceFn: (slugOrAlias: string) => Promise<ResolvedCommerce | null>;
+  resolveCustomProviderFn?: (
+    resolved: ResolvedCommerce | null
+  ) => CustomVisualProviderContext | null;
   geminiClient: GeminiClient | null;
   fetchFn?: typeof fetch;
   catalogIndexStore?: CatalogIndexStore;
@@ -212,6 +229,7 @@ function toQuotaDto(q: {
 
 export function createVisualSearchHandler({
   resolveCommerceFn,
+  resolveCustomProviderFn,
   geminiClient,
   fetchFn = fetch,
   catalogIndexStore,
@@ -287,10 +305,20 @@ export function createVisualSearchHandler({
     }
     const imageBase64 = (obj.imageBase64 as string).trim();
 
-    // 4. Resolve commerce opt-in BEFORE touching Gemini or Ecometri
+    // 4. Resolve commerce opt-in BEFORE touching Gemini or catalog provider
     const resolved = await resolveCommerceFn(commerceId);
-    const cfg = resolved?.data?.ecometri;
-    if (
+    const customCtx = resolveCustomProviderFn
+      ? resolveCustomProviderFn(resolved)
+      : null;
+    const cfg = customCtx ? undefined : resolved?.data?.ecometri;
+
+    if (resolveCustomProviderFn) {
+      if (!customCtx) {
+        return withQuota(404, {
+          error: 'Busqueda por foto no habilitada para este comercio.',
+        });
+      }
+    } else if (
       !resolved ||
       !cfg ||
       cfg.enabled !== true ||
@@ -304,6 +332,7 @@ export function createVisualSearchHandler({
         error: 'Busqueda por foto no habilitada para este comercio.',
       });
     }
+    const targetCommerceId = customCtx ? customCtx.commerceId : resolved!.commerceId;
 
     // 5. Circuit Breaker check FIRST (never burn device quota if Gemini is paused!)
     if (!geminiClient || circuitBreaker.isOpen()) {
@@ -447,16 +476,36 @@ export function createVisualSearchHandler({
       let catalogItems: ProductDTO[] | null = null;
       let semanticIndex: SemanticIndex | null = null;
       try {
-        const semanticPromise =
-          cfg.semanticIndexEnabled === true
-            ? loadSemanticIndexFn(resolved.commerceId, {
-                store: semanticStoreFactory(resolved.commerceId),
-                now: nowFn,
-              }).catch(() => null)
-            : Promise.resolve(null);
+        const isSemanticEnabled = customCtx
+          ? customCtx.semanticIndexEnabled === true
+          : cfg!.semanticIndexEnabled === true;
+
+        const semanticPromise = isSemanticEnabled
+          ? loadSemanticIndexFn(targetCommerceId, {
+              store: semanticStoreFactory(targetCommerceId),
+              now: nowFn,
+              collectionName: customCtx?.semanticCollectionName,
+            }).catch(() => null)
+          : Promise.resolve(null);
+
+        const catalogPromise: Promise<ProductDTO[] | null> = customCtx
+          ? customCtx.provider
+              .loadLive({
+                commerceId: targetCommerceId,
+                fetchFn,
+                nowFn,
+                signal: indexScope.signal,
+              })
+              .then((live) =>
+                live.map((lp) =>
+                  toPublicProductDTO({ ...lp, semantic: null })
+                )
+              )
+              .catch(() => null)
+          : indexStore.getOrFetch(targetCommerceId, cfg!, indexScope.signal);
 
         const [fetchedCatalog, fetchedSemantic] = await Promise.all([
-          indexStore.getOrFetch(resolved.commerceId, cfg, indexScope.signal),
+          catalogPromise,
           semanticPromise,
         ]);
         catalogItems = fetchedCatalog;
@@ -482,12 +531,16 @@ export function createVisualSearchHandler({
         const round1Queries = planQueries(analysis, 1);
         const round2Queries = planQueries(analysis, 2);
         const allQueries = [...round1Queries, ...round2Queries].slice(0, 5);
-        const queryResults = await runEcometriQueries(
-          cfg,
-          allQueries,
-          rootController.signal,
-          fetchFn
-        );
+        const queryResults = customCtx
+          ? customCtx.fallbackQueriesFn
+            ? await customCtx.fallbackQueriesFn(allQueries, rootController.signal, fetchFn)
+            : []
+          : await runEcometriQueries(
+              cfg!,
+              allQueries,
+              rootController.signal,
+              fetchFn
+            );
         const merged = mergeCandidates(queryResults);
         fallbackRanked = rankVisualWithSemantics(
           analysis,
@@ -543,12 +596,34 @@ export function createVisualSearchHandler({
           analysis.label,
           MAX_RERANK_CANDIDATES
         );
-        const enrichedCandidates = await fetchCandidateThumbnails(
-          rerankWindow,
-          cfg.allowedImageHost,
-          stage2Scoped.signal,
-          fetchFn
-        );
+        const enrichedCandidates = customCtx
+          ? await Promise.all(
+              rerankWindow.slice(0, MAX_RERANK_CANDIDATES).map(async (item): Promise<RerankCandidateImage> => {
+                const base: RerankCandidateImage = {
+                  id: item.id,
+                  title: item.displayTitle || item.title,
+                };
+                const key = extractImageKey(item.imageUrl);
+                if (!key) return base;
+                const fetched = await customCtx.provider.fetchImage(key, 160, {
+                  fetchFn,
+                  signal: stage2Scoped.signal,
+                  timeoutMs: THUMBNAIL_TIMEOUT_MS,
+                });
+                if (!fetched || !fetched.imageBase64 || !fetched.mimeType) return base;
+                return {
+                  ...base,
+                  imageBase64: fetched.imageBase64,
+                  mimeType: fetched.mimeType,
+                };
+              })
+            )
+          : await fetchCandidateThumbnails(
+              rerankWindow,
+              cfg!.allowedImageHost,
+              stage2Scoped.signal,
+              fetchFn
+            );
 
         const stage2Out = await geminiClient.rerank(
           imageBase64,

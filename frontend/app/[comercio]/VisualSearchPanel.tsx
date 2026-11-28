@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { CatalogProviderId } from '../../lib/catalog/types';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDTO } from '../../lib/ecometri/types';
 import ProductQuickView from './ProductQuickView';
@@ -18,6 +19,7 @@ function formatCountdown(seconds: number): string {
 
 interface VisualSearchPanelProps {
   commerceId: string;
+  provider?: CatalogProviderId;
   state: VisualSearchUiState;
   onSelectChip: (term: string) => void;
   onClear: () => void;
@@ -78,6 +80,7 @@ const ImagePlaceholder = () => (
 
 export default function VisualSearchPanel({
   commerceId,
+  provider = 'ecometri',
   state,
   onSelectChip,
   onClear,
@@ -276,6 +279,7 @@ export default function VisualSearchPanel({
 
       <ProductQuickView
         commerceId={commerceId}
+        provider={provider}
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
       />
