@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   title: 'BODEGA MAYORISTA MONTERIA | Concentrador Oficial',
   description:
     'Canales oficiales, asesores directos de WhatsApp y catalogo mayorista en Monteria, Cordoba.',
+  verification: {
+    google: '9D1bYHZl_UWGDbE9z1g9qD9RV0yt2-qV4KNPynlDSrs',
+  },
 };
 
 export default function RootLayout({

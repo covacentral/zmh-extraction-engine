@@ -62,6 +62,9 @@ export function buildHubMetadata(
     alternates: {
       canonical: canonicalUrl,
     },
+    verification: {
+      google: '9D1bYHZl_UWGDbE9z1g9qD9RV0yt2-qV4KNPynlDSrs',
+    },
     openGraph: {
       type: 'website',
       locale: 'es_CO',
