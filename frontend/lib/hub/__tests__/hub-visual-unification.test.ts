@@ -409,6 +409,42 @@ function walkSourceFiles(dir: string, acc: string[] = []): string[] {
   return acc;
 }
 
+test('Part D — tailwind.config.js content globs scan every directory that holds JSX with utility classes', () => {
+  const tailwindCfg = fs.readFileSync(path.join(FRONTEND_ROOT, 'tailwind.config.js'), 'utf8');
+  assert.match(tailwindCfg, /\.\/app\/\*\*\/\*\.\{[^}]*tsx[^}]*\}/);
+  assert.match(
+    tailwindCfg,
+    /\.\/components\/\*\*\/\*\.\{[^}]*tsx[^}]*\}/,
+    'components/** must be scanned or hub utility classes (w-*, h-*, flex) are purged and avatars render at intrinsic size'
+  );
+
+  // Every dir under frontend/ (excluding tooling) that contains .tsx files must be covered by a content glob
+  const dirsWithTsx = new Set<string>();
+  for (const entry of fs.readdirSync(FRONTEND_ROOT, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (['node_modules', '.next', 'scripts', 'public'].includes(entry.name)) continue;
+    const stack = [path.join(FRONTEND_ROOT, entry.name)];
+    while (stack.length) {
+      const cur = stack.pop() as string;
+      for (const e of fs.readdirSync(cur, { withFileTypes: true })) {
+        const full = path.join(cur, e.name);
+        if (e.isDirectory()) {
+          if (e.name !== 'node_modules' && e.name !== '__tests__') stack.push(full);
+        } else if (e.name.endsWith('.tsx')) {
+          dirsWithTsx.add(entry.name);
+        }
+      }
+    }
+  }
+  for (const dir of Array.from(dirsWithTsx)) {
+    if (dir === 'lib') continue; // lib/commerce/renderHubPage.tsx renders only <script> + ClientPage (no utility classes)
+    assert.ok(
+      tailwindCfg.includes(`./${dir}/**/*`),
+      `tailwind.config.js content must include ./${dir}/**/* (contains .tsx files)`
+    );
+  }
+});
+
 test('Part C — ProductQuickView and /p/[slug] share Option B cream surface system, reduce QuickView actions to 2, preserve D6 invariants, and leave zero BANNED_COPY repo-wide', () => {
   const quickViewPath = path.join(FRONTEND_ROOT, 'app', '[comercio]', 'ProductQuickView.tsx');
   const bridgePagePath = path.join(FRONTEND_ROOT, 'app', 'p', '[slug]', 'page.tsx');
