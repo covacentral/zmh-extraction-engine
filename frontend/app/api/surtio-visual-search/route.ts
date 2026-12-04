@@ -6,7 +6,7 @@ import {
   createVisualRateLimiter,
   MAX_BODY_BYTES,
 } from '../../../lib/ecometri/visualSearch';
-import { createSurtioLiveStore } from '../../../lib/surtio/liveCatalog';
+import { defaultSurtioLiveStore } from '../../../lib/surtio/liveCatalog';
 import { createSurtioVisualSearchHandler } from '../../../lib/surtio/visualSearchHandler';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,6 @@ export const maxDuration = 30;
 
 const sharedRateLimiter = createVisualRateLimiter();
 const sharedCircuitBreaker = createCircuitBreaker();
-const sharedLiveStore = createSurtioLiveStore({ fetchFn: fetch });
 
 function getClientIp(request: NextRequest): string {
   const forwarded = request.headers.get('x-forwarded-for');
@@ -65,7 +64,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     resolveCommerceFn: resolveCommerce,
     geminiClient,
     fetchFn: fetch,
-    liveStore: sharedLiveStore,
+    liveStore: defaultSurtioLiveStore,
     rateLimiter: sharedRateLimiter,
     circuitBreaker: sharedCircuitBreaker,
   });

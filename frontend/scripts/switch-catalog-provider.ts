@@ -30,7 +30,7 @@ function parseSwitchArgs(argv: string[]): SwitchArgs {
 
   if (!commerce || !provider) {
     throw new Error(
-      'Usage: npx tsx scripts/switch-catalog-provider.ts --commerce <id> --provider <surtio|ecometri> [--base-url https://*.surtio.app] [--catalog-button-url <url>] [--dry-run]'
+      'Usage: npx tsx scripts/switch-catalog-provider.ts --commerce <id> --provider <surtio|ecometri> [--base-url https://www.bodegamayoristamtr.com] [--catalog-button-url <url>] [--dry-run]'
     );
   }
 
@@ -43,10 +43,16 @@ async function main(): Promise<void> {
   let plannedUpdate: Record<string, unknown>;
   if (args.provider === 'surtio') {
     const canonicalBase = normalizeSurtioBaseUrl(
-      args.baseUrl || 'https://bodegamayorista.surtio.app'
+      args.baseUrl || 'https://www.bodegamayoristamtr.com'
     );
     if (!canonicalBase) {
-      throw new Error('Invalid Surtio --base-url (must match https://*.surtio.app)');
+      throw new Error('Invalid Surtio --base-url (must match an allowed HTTPS Surtio origin)');
+    }
+    const normalizedBtn = args.catalogButtonUrl
+      ? normalizeSurtioBaseUrl(args.catalogButtonUrl)
+      : canonicalBase;
+    if (!normalizedBtn) {
+      throw new Error('Invalid --catalog-button-url (must match an allowed HTTPS Surtio origin)');
     }
     plannedUpdate = {
       catalog: { provider: 'surtio' },
@@ -56,7 +62,7 @@ async function main(): Promise<void> {
         semanticIndexEnabled: true,
         visualSearchEnabled: true,
       },
-      catalogButtonUrl: args.catalogButtonUrl || `${canonicalBase}/`,
+      catalogButtonUrl: `${normalizedBtn}/`,
     };
   } else {
     plannedUpdate = {

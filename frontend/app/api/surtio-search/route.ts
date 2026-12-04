@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveCommerce } from '../../../lib/commerceResolver';
-import { createSurtioLiveStore } from '../../../lib/surtio/liveCatalog';
+import { defaultSurtioLiveStore } from '../../../lib/surtio/liveCatalog';
 import { createSurtioSearchHandler } from '../../../lib/surtio/searchHandler';
 
 export const dynamic = 'force-dynamic';
 
-const sharedSurtioLiveStore = createSurtioLiveStore({ fetchFn: fetch });
-
 const executeSearch = createSurtioSearchHandler({
   resolveCommerceFn: resolveCommerce,
   fetchFn: fetch,
-  liveStore: sharedSurtioLiveStore,
+  liveStore: defaultSurtioLiveStore,
 });
 
 function getClientIp(request: NextRequest): string {

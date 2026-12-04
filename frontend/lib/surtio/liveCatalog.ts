@@ -3,8 +3,13 @@ import { MAX_HTML_BYTES, PRODUCT_TIMEOUT_MS } from '../ecometri/productDetail';
 import type { ImageInput } from '../ecometri/semantic/enrichBatch';
 import type { LiveProduct } from '../ecometri/semantic/types';
 import type { ProductDetailDTO } from '../ecometri/types';
-import { isValidSurtioHandle, normalizeSurtioBaseUrl } from './allowedHost';
-import { buildSurtioImageUrl, parseSurtioFeedPage } from './parseFeed';
+import {
+  assertConfiguredBaseUrl,
+  isAllowedSurtioHost,
+  isValidSurtioHandle,
+  normalizeSurtioBaseUrl,
+} from './allowedHost';
+import { buildSurtioImageUrl, extractSurtioImageKey, parseSurtioFeedPage } from './parseFeed';
 import { parseSurtioJsonLd } from './parseJsonLd';
 import type { SurtioConfig } from './types';
 
@@ -59,15 +64,19 @@ export interface FetchSurtioCatalogDeps {
 
 /**
  * Downloads Surtio `/catalogos/all?view=pdf&page=1..N` with bounded concurrency (default 6),
- * 8s per-page timeout, `redirect: 'error'`, stopping at the first empty page with a hard cap of 40 pages (D5).
+ * 8s per-page timeout, `redirect: 'error'` and `cache: 'no-store'`, stopping at the first
+ * empty page with a hard cap of 40 pages (D5, D7).
  */
 export async function fetchSurtioCatalog(
   deps: FetchSurtioCatalogDeps
 ): Promise<LiveProduct[]> {
-  const canonicalBase = normalizeSurtioBaseUrl(deps.baseUrl);
-  if (!canonicalBase) {
+  let expectedUrl: URL;
+  try {
+    expectedUrl = assertConfiguredBaseUrl(deps.baseUrl);
+  } catch {
     throw new Error('SURTIO_INVALID_BASE_URL');
   }
+  const canonicalBase = expectedUrl.origin;
 
   const fetchFn = deps.fetchFn ?? fetch;
   const pageTimeoutMs = deps.pageTimeoutMs ?? SURTIO_PAGE_TIMEOUT_MS;
@@ -91,6 +100,7 @@ export async function fetchSurtioCatalog(
         method: 'GET',
         signal: scoped.signal,
         redirect: 'error',
+        cache: 'no-store',
         headers: { Accept: 'text/html,application/xhtml+xml' },
       });
 
@@ -108,10 +118,14 @@ export async function fetchSurtioCatalog(
         }
       }
     } catch (err: unknown) {
-      // Ignore errors from speculative pages strictly past an already-confirmed empty page
       if (firstEmptyPage !== null && pageNum > firstEmptyPage) {
         return;
       }
+      logger.warn('[surtio-catalog] page_fetch_failed', {
+        expectedOrigin: canonicalBase,
+        page: pageNum,
+        reason: err instanceof Error ? err.message.slice(0, 120) : 'network_or_redirect_error',
+      });
       fatalError =
         err instanceof Error ? err : new Error('SURTIO_FEED_NETWORK_ERROR');
     } finally {
@@ -119,9 +133,6 @@ export async function fetchSurtioCatalog(
     }
   };
 
-  // Fetch page 1 first or in bounded waves? D5 says:
-  // "descarga paginas 1..N en paralelo acotado (concurrencia 6, timeout 8 s por pagina, redirect: 'error')... se pide hasta pagina vacia con tope duro de 40 paginas."
-  // Worker pool of size `concurrency` pulls `nextPageToQueue` until `firstEmptyPage` is found or `maxPages` reached.
   const workers = Array.from({ length: concurrency }, async () => {
     while (fatalError === null) {
       if (firstEmptyPage !== null && nextPageToQueue > firstEmptyPage) {
@@ -138,7 +149,6 @@ export async function fetchSurtioCatalog(
   await Promise.all(workers);
 
   if (fatalError) {
-    // Re-check if the failed page was actually beyond a confirmed earlier empty page
     let hasPreTerminatorGap = false;
     const stopExclusive = firstEmptyPage ?? maxPages + 1;
     for (let p = 1; p < stopExclusive; p++) {
@@ -169,7 +179,7 @@ export async function fetchSurtioCatalog(
 
   if (deduped.length === 0) {
     logger.warn('[surtio-catalog] feed_returned_zero_items', {
-      baseUrl: canonicalBase,
+      expectedOrigin: canonicalBase,
     });
   }
 
@@ -179,7 +189,9 @@ export async function fetchSurtioCatalog(
 export async function fetchSurtioDetail(
   handle: string,
   baseUrl: string,
-  deps: DetailDeps = {}
+  deps: DetailDeps & {
+    logger?: { warn: (msg: string, meta?: Record<string, unknown>) => void };
+  } = {}
 ): Promise<ProductDetailDTO | null> {
   if (!isValidSurtioHandle(handle)) return null;
   const canonicalBase = normalizeSurtioBaseUrl(baseUrl);
@@ -194,6 +206,7 @@ export async function fetchSurtioDetail(
       method: 'GET',
       signal: scoped.signal,
       redirect: 'error',
+      cache: 'no-store',
       headers: { Accept: 'text/html' },
     });
     if (!resp.ok) return null;
@@ -206,17 +219,51 @@ export async function fetchSurtioDetail(
     const html = await resp.text();
     if (html.length > MAX_HTML_BYTES) return null;
     return parseSurtioJsonLd(html);
-  } catch {
+  } catch (err: unknown) {
+    deps.logger?.warn('[surtio-detail] fetch_failed', {
+      expectedOrigin: canonicalBase,
+      handle,
+      reason: err instanceof Error ? err.message.slice(0, 120) : 'network_or_redirect_error',
+    });
     return null;
   } finally {
     scoped.cleanup();
   }
 }
 
+function resolveSafeSurtioImageTarget(
+  imageKeyOrUrl: string,
+  width: 160 | 600,
+  canonicalBase: string
+): { targetUrl: string; resolvedKey: string } | null {
+  if (typeof imageKeyOrUrl !== 'string' || !imageKeyOrUrl.trim()) return null;
+  const trimmed = imageKeyOrUrl.trim();
+
+  if (trimmed.startsWith('https://') || trimmed.startsWith('//')) {
+    if (!isAllowedSurtioHost(trimmed, canonicalBase, { allowLegacySurtioImage: true })) {
+      return null;
+    }
+    const extractedUuid = extractSurtioImageKey(trimmed, canonicalBase);
+    if (!extractedUuid) return null;
+    const parsed = new URL(trimmed.startsWith('//') ? `https:${trimmed}` : trimmed);
+    return {
+      targetUrl: `${parsed.origin}/i/${extractedUuid}?w=${width}`,
+      resolvedKey: extractedUuid,
+    };
+  }
+
+  const built = buildSurtioImageUrl(trimmed, canonicalBase, width);
+  if (!built) return null;
+  return {
+    targetUrl: built,
+    resolvedKey: trimmed.toLowerCase(),
+  };
+}
+
 /**
- * Controlled MIME negotiation image downloader for Surtio `/i/<uuid>?w=<160|600>` (D8).
- * Always sends `Accept: image/jpeg,image/png;q=0.9`, enforces 6s timeout & `redirect: 'error'`,
- * and rejects `image/avif` or any `content-type` outside `{image/jpeg, image/png, image/webp}`.
+ * Controlled MIME negotiation image downloader for Surtio `/i/<uuid>?w=<160|600>` (D7, D8).
+ * Always sends `Accept: image/jpeg,image/png;q=0.9`, enforces 6s timeout, `redirect: 'error'`,
+ * `cache: 'no-store'`, and accepts `*.surtio.app/i/<uuid>` legacy image URLs while rejecting `image/avif`.
  */
 export async function fetchSurtioImage(
   imageKey: string,
@@ -224,18 +271,22 @@ export async function fetchSurtioImage(
   baseUrl: string,
   deps: ImageDeps = {}
 ): Promise<ImageInput | null> {
-  const url = buildSurtioImageUrl(imageKey, baseUrl, width);
-  if (!url) return null;
+  const canonicalBase = normalizeSurtioBaseUrl(baseUrl);
+  if (!canonicalBase) return null;
+
+  const resolvedTarget = resolveSafeSurtioImageTarget(imageKey, width, canonicalBase);
+  if (!resolvedTarget) return null;
 
   const fetchFn = deps.fetchFn ?? fetch;
   const timeoutMs = deps.timeoutMs ?? SURTIO_IMAGE_TIMEOUT_MS;
   const scoped = createScopedAbort(deps.signal, timeoutMs);
 
   try {
-    const resp = await fetchFn(url, {
+    const resp = await fetchFn(resolvedTarget.targetUrl, {
       method: 'GET',
       signal: scoped.signal,
       redirect: 'error',
+      cache: 'no-store',
       headers: {
         Accept: SURTIO_VISION_ACCEPT_HEADER,
       },
@@ -261,10 +312,10 @@ export async function fetchSurtioImage(
     }
 
     return {
-      ecometriId: deps.meta?.ecometriId || imageKey,
+      ecometriId: deps.meta?.ecometriId || resolvedTarget.resolvedKey,
       sku: deps.meta?.sku || '',
       rawTitle: deps.meta?.rawTitle || '',
-      imageKey,
+      imageKey: resolvedTarget.resolvedKey,
       imageBase64: Buffer.from(buf).toString('base64'),
       mimeType: rawMime,
     };
@@ -357,7 +408,7 @@ export function createSurtioLiveStore(defaults?: {
   };
 }
 
-const defaultSurtioLiveStore = createSurtioLiveStore();
+export const defaultSurtioLiveStore = createSurtioLiveStore();
 
 export function createSurtioCatalogProvider(
   cfg: SurtioConfig,

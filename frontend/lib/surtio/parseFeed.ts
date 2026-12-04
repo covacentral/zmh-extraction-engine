@@ -109,7 +109,7 @@ export function extractSurtioImageKey(
   baseUrl: string
 ): string | null {
   if (typeof rawImgUrl !== 'string' || !rawImgUrl.trim()) return null;
-  if (!isAllowedSurtioHost(rawImgUrl, baseUrl)) return null;
+  if (!isAllowedSurtioHost(rawImgUrl, baseUrl, { allowLegacySurtioImage: true })) return null;
 
   const candidate = rawImgUrl.trim().startsWith('//')
     ? `https:${rawImgUrl.trim()}`
@@ -149,6 +149,12 @@ function extractFirstImgSrc(fragment: string): string | null {
 }
 
 function inferBaseUrlFromHtml(html: string): string | null {
+  const customMatch = html.match(
+    /https:\/\/(?:www\.)?bodegamayoristamtr\.com(?=\/productos\/)/i
+  );
+  if (customMatch) {
+    return normalizeSurtioBaseUrl(customMatch[0]);
+  }
   const marker = '.surtio.app/productos/';
   const idx = html.indexOf(marker);
   if (idx < 0) return null;
@@ -210,7 +216,19 @@ export function parseSurtioFeedPage(
       }
 
       const rawUrl = (attrs['data-url'] || '').trim();
-      if (!rawUrl || !rawUrl.includes('/productos/') || !isAllowedSurtioHost(rawUrl, resolvedBase)) {
+      if (!rawUrl || !isAllowedSurtioHost(rawUrl, resolvedBase)) {
+        continue;
+      }
+      let validDataUrl = false;
+      try {
+        const parsedDataUrl = new URL(rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl);
+        validDataUrl =
+          parsedDataUrl.origin === resolvedBase &&
+          parsedDataUrl.pathname.startsWith('/productos/');
+      } catch {
+        validDataUrl = false;
+      }
+      if (!validDataUrl) {
         continue;
       }
 

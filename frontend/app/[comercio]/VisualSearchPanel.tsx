@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { CatalogProviderId } from '../../lib/catalog/types';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDTO } from '../../lib/ecometri/types';
+import type { WaChat } from '../../lib/seo/types';
 import ProductQuickView from './ProductQuickView';
 import type { VisualSearchUiState } from './VisualSearchTrigger';
 
@@ -20,6 +21,7 @@ function formatCountdown(seconds: number): string {
 interface VisualSearchPanelProps {
   commerceId: string;
   provider?: CatalogProviderId;
+  waChats?: WaChat[];
   state: VisualSearchUiState;
   onSelectChip: (term: string) => void;
   onClear: () => void;
@@ -81,6 +83,7 @@ const ImagePlaceholder = () => (
 export default function VisualSearchPanel({
   commerceId,
   provider = 'ecometri',
+  waChats,
   state,
   onSelectChip,
   onClear,
@@ -280,6 +283,7 @@ export default function VisualSearchPanel({
       <ProductQuickView
         commerceId={commerceId}
         provider={provider}
+        waChats={waChats}
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
       />

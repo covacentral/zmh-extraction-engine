@@ -5,12 +5,14 @@ import type { CatalogProviderId } from '../../lib/catalog/types';
 import { useCatalogSearch } from '../../lib/catalog/useCatalogSearch';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDTO } from '../../lib/ecometri/types';
+import type { WaChat } from '../../lib/seo/types';
 import ProductQuickView from './ProductQuickView';
 
 interface EcometriResultsProps {
   commerceId: string;
   searchQuery: string;
   provider?: CatalogProviderId;
+  waChats?: WaChat[];
 }
 
 const ChevronRightSmall = () => (
@@ -53,6 +55,7 @@ export default function EcometriResults({
   commerceId,
   searchQuery,
   provider = 'ecometri',
+  waChats,
 }: EcometriResultsProps) {
   const trimmed = searchQuery.trim();
   const { items, total, hasMore, status, isLoadingMore, error, loadMore } =
@@ -228,6 +231,7 @@ export default function EcometriResults({
       <ProductQuickView
         commerceId={commerceId}
         provider={provider}
+        waChats={waChats}
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
       />

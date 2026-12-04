@@ -221,6 +221,7 @@ export function createSurtioSearchHandler({
             method: 'GET',
             signal: fallbackController.signal,
             redirect: 'error',
+            cache: 'no-store',
             headers: { Accept: 'text/html' },
           });
           clearTimeout(fallbackTimer);

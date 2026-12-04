@@ -1,14 +1,19 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
 import type { CatalogProviderId } from '../../lib/catalog/types';
+import { CANONICAL_SITE_ORIGIN } from '../../lib/commerce/tenant';
 import { resolveProductEndpoint } from '../../lib/catalog/useCatalogSearch';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDetailDTO, ProductDTO } from '../../lib/ecometri/types';
+import type { WaChat } from '../../lib/seo/types';
+import { buildWhatsappLink } from '../../lib/seo/whatsapp';
 
 interface ProductQuickViewProps {
   commerceId: string;
   provider?: CatalogProviderId;
+  waChats?: WaChat[];
   product: ProductDTO | null;
   onClose: () => void;
 }
@@ -104,6 +109,7 @@ const PackageIcon = () => (
 export default function ProductQuickView({
   commerceId,
   provider = 'ecometri',
+  waChats,
   product,
   onClose,
 }: ProductQuickViewProps) {
@@ -454,10 +460,45 @@ export default function ProductQuickView({
 
             {/* Actions: sharp, restrained hierarchy (never competing with main catalog CTA) */}
             <div className="mt-1 flex flex-col gap-2">
+              {(() => {
+                const primaryAdvisor =
+                  Array.isArray(waChats) && waChats.length > 0 ? waChats[0] : null;
+                const canonicalRefUrl =
+                  provider === 'surtio' && product.slug
+                    ? `${CANONICAL_SITE_ORIGIN}/p/${product.slug}`
+                    : product.productUrl;
+                const whatsappHref = primaryAdvisor
+                  ? buildWhatsappLink(primaryAdvisor, {
+                      displayTitle: visibleTitle,
+                      sku: resolvedSku,
+                      url: canonicalRefUrl,
+                    })
+                  : '';
+                if (!whatsappHref) return null;
+                return (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-green-500 px-4 py-3 text-sm font-bold text-black transition-colors duration-150 hover:bg-green-400 active:scale-[0.99]"
+                  >
+                    <span>Consultar disponibilidad por WhatsApp</span>
+                  </a>
+                );
+              })()}
+              {provider === 'surtio' && product.slug && (
+                <Link
+                  href={`/p/${product.slug}`}
+                  onClick={() => dialogRef.current?.close()}
+                  className="flex w-full items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-2.5 text-xs font-bold text-white transition-colors duration-150 hover:bg-white/[0.14]"
+                >
+                  Abrir ficha compartible
+                </Link>
+              )}
               <a
                 href={product.productUrl}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-black transition-colors duration-150 hover:bg-zinc-200 active:scale-[0.99]"
               >
                 <span>Ver en Catalogo</span>

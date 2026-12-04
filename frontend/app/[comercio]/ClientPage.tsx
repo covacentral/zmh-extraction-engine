@@ -214,7 +214,8 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
         }
       }
       waId = waId.replace(/[+\s\-()]/g, '');
-      avatarUrl = btn.scrapedImage || (waId ? `${RENDER_API}/api/avatar/${waId}` : '');
+      const isValidWaJid = /^\d{6,20}(?:@(?:s\.whatsapp\.net|g\.us|newsletter))?$/.test(waId);
+      avatarUrl = btn.scrapedImage || (isValidWaJid ? `${RENDER_API}/api/avatar/${encodeURIComponent(waId)}` : '');
       hasAvatar = Boolean(avatarUrl);
     }
 
@@ -227,6 +228,10 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
     const q = searchQuery.toLowerCase();
     return (b.name || '').toLowerCase().includes(q) || (b.role || '').toLowerCase().includes(q);
   });
+
+  const allWaChats = Array.isArray(data?.waChats)
+    ? data.waChats
+    : buttons.filter((b: any) => getSpecs(b).linkIntent === 'wa_chat');
 
   const channels  = filtered.filter((b: any) => getSpecs(b).linkIntent === 'channel');
   const waChats   = filtered.filter((b: any) => getSpecs(b).linkIntent === 'wa_chat');
@@ -261,7 +266,11 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
             <div className="absolute -inset-1 rounded-full blur-lg opacity-50 pointer-events-none" style={{ backgroundColor: 'var(--theme)' }} />
             <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-white/20 shadow-xl bg-zinc-950 z-10">
               <img
-                src={`${RENDER_API}/api/avatar/${avatarJid}`}
+                src={
+                  avatarJid
+                    ? `${RENDER_API}/api/avatar/${encodeURIComponent(avatarJid)}`
+                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName || 'BMM')}&background=000&color=fff`
+                }
                 alt={businessName}
                 className="w-full h-full object-cover"
                 onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName)}&background=000&color=fff`; }}
@@ -368,6 +377,7 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
               <VisualSearchPanel
                 commerceId={commerceId}
                 provider={activeCatalogProvider || 'ecometri'}
+                waChats={allWaChats}
                 state={visualState}
                 onSelectChip={(chip) => {
                   setVisualState(IDLE_VISUAL_STATE);
@@ -383,6 +393,7 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
                 commerceId={commerceId}
                 searchQuery={searchQuery}
                 provider={activeCatalogProvider}
+                waChats={allWaChats}
               />
             )}
           </div>

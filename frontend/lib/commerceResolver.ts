@@ -1,5 +1,7 @@
 import { db } from './firebaseAdmin';
+import { PRIMARY_COMMERCE_ID, resolveTenantId } from './commerce/tenant';
 import type { EcometriConfig } from './ecometri/types';
+import { safeLog } from './security';
 import type { SurtioConfig } from './surtio/types';
 
 export interface CommerceDocument {
@@ -11,7 +13,7 @@ export interface CommerceDocument {
   } | null;
   ecometri?: EcometriConfig;
   surtio?: SurtioConfig;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ResolvedCommerce {
@@ -21,59 +23,52 @@ export interface ResolvedCommerce {
 }
 
 const CACHE_TTL_MS = 30_000;
-const commerceCache = new Map<string, { value: ResolvedCommerce | null; expiresAt: number }>();
+let tenantCache: { data: CommerceDocument; expiresAt: number } | null = null;
 
 /**
- * Resolves a commerce either by its primary document ID or by any of its configured aliases / URL masks.
- * Deduplicated with a 30s in-memory cache so layout metadata and page share a single Firestore read.
- * Example: 'cc-bodega-mayorista', 'ccbm', 'bodega' -> all resolve to 'cc-bodega-mayorista'
+ * Single-tenant commerce resolver (D1 Layer 2).
+ * Resolves ONLY `bodega-mayorista-monteria` and its 5 official aliases.
+ * Any other slug returns `null` immediately with zero Firestore reads.
  */
 export async function resolveCommerce(slugOrAlias: string): Promise<ResolvedCommerce | null> {
-  if (!db || !slugOrAlias || typeof slugOrAlias !== 'string') return null;
-  const clean = slugOrAlias.toLowerCase().trim().replace(/^\/+/, '');
+  if (!db || typeof slugOrAlias !== 'string') return null;
 
-  if (!clean) return null;
+  const clean = slugOrAlias.trim().replace(/^\/+/, '');
+  const tenantId = resolveTenantId(clean);
+  if (!tenantId) {
+    return null;
+  }
 
+  const isAlias = clean !== PRIMARY_COMMERCE_ID;
   const now = Date.now();
-  const cached = commerceCache.get(clean);
-  if (cached && cached.expiresAt > now) {
-    return cached.value;
+
+  if (tenantCache && tenantCache.expiresAt > now) {
+    return {
+      commerceId: PRIMARY_COMMERCE_ID,
+      data: tenantCache.data,
+      isAlias,
+    };
   }
 
   try {
-    // 1. Direct document ID lookup (<20ms)
-    const directRef = db.collection('comercios').doc(clean);
-    const directDoc = await directRef.get();
-    if (directDoc.exists) {
-      const result: ResolvedCommerce = {
-        commerceId: directDoc.id,
-        data: directDoc.data() || {},
-        isAlias: false,
-      };
-      commerceCache.set(clean, { value: result, expiresAt: now + CACHE_TTL_MS });
-      return result;
+    const docSnap = await db.collection('comercios').doc(PRIMARY_COMMERCE_ID).get();
+    if (!docSnap.exists) {
+      return null;
     }
 
-    // 2. Lookup by configured URL masks / aliases array
-    const aliasQuery = await db
-      .collection('comercios')
-      .where('aliases', 'array-contains', clean)
-      .limit(1)
-      .get();
+    const rawData = (docSnap.data() || {}) as CommerceDocument;
+    tenantCache = {
+      data: rawData,
+      expiresAt: now + CACHE_TTL_MS,
+    };
 
-    if (!aliasQuery.empty) {
-      const matchDoc = aliasQuery.docs[0];
-      const result: ResolvedCommerce = {
-        commerceId: matchDoc.id,
-        data: matchDoc.data() || {},
-        isAlias: true,
-      };
-      commerceCache.set(clean, { value: result, expiresAt: now + CACHE_TTL_MS });
-      return result;
-    }
-  } catch (err: any) {
-    console.warn('[Commerce Resolver Warning]', err.message);
+    return {
+      commerceId: PRIMARY_COMMERCE_ID,
+      data: rawData,
+      isAlias,
+    };
+  } catch (err) {
+    safeLog('commerceResolver', err);
+    return null;
   }
-
-  return null;
 }

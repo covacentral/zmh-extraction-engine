@@ -205,7 +205,7 @@ export function createSurtioSyncHandler({
       };
     }
 
-    // Optional authenticated cutover action (requires CRON_SECRET + whitelisted *.surtio.app URL)
+    // Optional authenticated cutover action (requires CRON_SECRET + server-validated Surtio origin)
     if (input.activateProvider === true) {
       const candidateBase = normalizeSurtioBaseUrl(
         input.baseUrl || resolved.data.surtio?.baseUrl
@@ -213,7 +213,7 @@ export function createSurtioSyncHandler({
       if (!candidateBase) {
         return {
           status: 400,
-          body: { error: 'baseUrl de Surtio invalida o fuera de whitelist (*.surtio.app).' },
+          body: { error: 'baseUrl de Surtio invalida o fuera de los origenes permitidos.' },
         };
       }
 
@@ -223,7 +223,7 @@ export function createSurtioSyncHandler({
         if (!normalizedBtn) {
           return {
             status: 400,
-            body: { error: 'catalogButtonUrl fuera de whitelist (*.surtio.app).' },
+            body: { error: 'catalogButtonUrl fuera de los origenes permitidos.' },
           };
         }
         safeButtonUrl = `${normalizedBtn}/`;

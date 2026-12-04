@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveCommerce } from '../../../lib/commerceResolver';
+import { safeLog } from '../../../lib/security';
+import { defaultSurtioLiveStore } from '../../../lib/surtio/liveCatalog';
 import { createSurtioProductHandler } from '../../../lib/surtio/productHandler';
 
 export const dynamic = 'force-dynamic';
@@ -7,6 +9,10 @@ export const dynamic = 'force-dynamic';
 const executeProductDetail = createSurtioProductHandler({
   resolveCommerceFn: resolveCommerce,
   fetchFn: fetch,
+  liveStore: defaultSurtioLiveStore,
+  logger: {
+    warn: (msg, meta) => safeLog(msg, meta ? JSON.stringify(meta) : msg),
+  },
 });
 
 function getClientIp(request: NextRequest): string {
