@@ -19,9 +19,3 @@ export interface BridgeProduct {
   sku: string | null;
   externalUrl: string;
 }
-
-export interface FeaturedBridgeLink {
-  handle: string;
-  displayTitle: string;
-  priceCop: number | null;
-}

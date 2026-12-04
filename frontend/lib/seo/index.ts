@@ -1,4 +1,4 @@
-export type { BridgeProduct, FeaturedBridgeLink, WaChat } from './types';
+export type { BridgeProduct, WaChat } from './types';
 export { buildWhatsappLink, extractAdvisorPhoneDigits } from './whatsapp';
 export {
   buildHubJsonLd,
@@ -8,9 +8,7 @@ export {
 } from './jsonLd';
 export {
   buildProductMetaDescription,
-  DEFAULT_FEATURED_PRODUCTS_LIMIT,
   loadBridgeProduct,
-  loadFeaturedBridgeLinks,
   MAX_META_DESCRIPTION_CHARS,
   type LoadBridgeProductDeps,
 } from './bridgeProduct';

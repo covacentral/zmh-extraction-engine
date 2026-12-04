@@ -22,10 +22,9 @@ import {
   type SurtioLiveStore,
 } from '../surtio/liveCatalog';
 import { SURTIO_SEMANTIC_COLLECTION } from '../surtio/searchHandler';
-import type { BridgeProduct, FeaturedBridgeLink } from './types';
+import type { BridgeProduct } from './types';
 
 export const MAX_META_DESCRIPTION_CHARS = 160;
-export const DEFAULT_FEATURED_PRODUCTS_LIMIT = 24;
 
 function stripToPlainSingleLine(raw: string | null | undefined): string {
   if (!raw || typeof raw !== 'string') return '';
@@ -210,67 +209,4 @@ export async function loadBridgeProduct(
     sku,
     externalUrl: `${surtioCfg.baseUrl}/productos/${slug}`,
   };
-}
-
-/**
- * Loads the first `limit` (default 24) deterministic featured products for SSR internal linking on `/` (D9).
- * Degrades to `[]` if upstream fails so the hub never fails to render.
- */
-export async function loadFeaturedBridgeLinks(
-  deps: Omit<LoadBridgeProductDeps, 'fetchDetailFn'> & { limit?: number } = {}
-): Promise<FeaturedBridgeLink[]> {
-  const limit = Math.max(1, Math.min(48, deps.limit ?? DEFAULT_FEATURED_PRODUCTS_LIMIT));
-  const resolveCommerceFn =
-    deps.resolveCommerceFn ??
-    (async (id: string) => {
-      const mod = await import('../commerceResolver');
-      return mod.resolveCommerce(id);
-    });
-  const liveStore = deps.liveStore ?? defaultSurtioLiveStore;
-  const semanticStoreFactory =
-    deps.semanticStoreFactory ??
-    ((id) => new FirestoreSemanticStore(id, undefined, SURTIO_SEMANTIC_COLLECTION));
-  const loadSemanticIndexFn = deps.loadSemanticIndexFn ?? loadSemanticIndex;
-  const nowFn = deps.nowFn ?? Date.now;
-
-  try {
-    const resolved = await resolveCommerceFn(PRIMARY_COMMERCE_ID);
-    if (!resolved || resolveCatalogProvider(resolved.data as CommerceDoc) !== 'surtio') {
-      return [];
-    }
-    const surtioCfg = resolveValidSurtioConfig(resolved.data.surtio);
-    if (!surtioCfg) return [];
-
-    const [liveCatalog, semanticIndex] = await Promise.all([
-      liveStore.getOrFetch(PRIMARY_COMMERCE_ID, surtioCfg.baseUrl, { nowFn }),
-      surtioCfg.semanticIndexEnabled === true
-        ? (() => {
-            const store = semanticStoreFactory(PRIMARY_COMMERCE_ID);
-            if (!store) return Promise.resolve(null);
-            return loadSemanticIndexFn(PRIMARY_COMMERCE_ID, {
-              store,
-              now: nowFn,
-              collectionName: SURTIO_SEMANTIC_COLLECTION,
-            }).catch(() => null);
-          })()
-        : Promise.resolve(null),
-    ]);
-
-    const slice = liveCatalog
-      .filter((item) => item.inStock && item.slug && isValidSurtioHandle(item.slug))
-      .slice(0, limit);
-
-    const enriched = mergeLiveAndSemantic(slice, semanticIndex, {
-      deduplicateTwins: false,
-    });
-
-    return enriched.slice(0, limit).map((item) => ({
-      handle: item.slug as string,
-      displayTitle: stripToPlainSingleLine(item.displayTitle || item.title) || item.title,
-      priceCop: item.priceCop,
-    }));
-  } catch (err) {
-    safeLog('hub.featuredLinks', err);
-    return [];
-  }
 }

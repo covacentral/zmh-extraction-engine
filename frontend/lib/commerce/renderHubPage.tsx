@@ -2,10 +2,9 @@ import type { Metadata } from 'next';
 import ClientPage from '../../app/[comercio]/ClientPage';
 import type { ClientCatalogConfig } from '../catalog/types';
 import type { CommerceDocument } from '../commerceResolver';
-import { formatCop } from '../ecometri/normalize';
 import type { EcometriClientConfig } from '../ecometri/types';
 import { parseWhatsappJid, safeJsonLd, safeLog } from '../security';
-import { buildHubJsonLdObject, loadFeaturedBridgeLinks } from '../seo';
+import { buildHubJsonLdObject } from '../seo';
 import { toPublicHubData } from './publicHub';
 import { CANONICAL_SITE_ORIGIN, PRIMARY_COMMERCE_ID } from './tenant';
 
@@ -185,10 +184,7 @@ export async function renderHubPage({
   catalog,
   ecometriClient,
 }: RenderHubPageOptions): Promise<JSX.Element> {
-  const [enhancedButtons, featuredProducts] = await Promise.all([
-    enhanceChannelButtons(data?.buttons),
-    loadFeaturedBridgeLinks(),
-  ]);
+  const enhancedButtons = await enhanceChannelButtons(data?.buttons);
 
   const publicHub = toPublicHubData(data, {
     id: commerceId,
@@ -211,40 +207,6 @@ export async function renderHubPage({
         themeHex={publicHub.themeHex}
         RENDER_API={RENDER_API}
       />
-      {featuredProducts.length > 0 && (
-        <div className="w-full bg-black px-3.5 pt-2 pb-16 flex justify-center relative z-10">
-          <nav
-            aria-label="Productos destacados"
-            className="w-full max-w-md rounded-2xl bg-zinc-950/90 border border-white/[0.08] px-4 py-4 flex flex-col gap-2.5"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-white/40">
-                Productos destacados del catalogo
-              </h2>
-              <span className="text-[10px] font-medium text-white/30">
-                Referencias mayoristas
-              </span>
-            </div>
-            <ul className="divide-y divide-white/[0.06]">
-              {featuredProducts.map((item) => (
-                <li key={item.handle}>
-                  <a
-                    href={`/p/${item.handle}`}
-                    className="flex items-baseline justify-between gap-3 py-2 text-xs text-white/75 hover:text-white transition-colors"
-                  >
-                    <span className="line-clamp-1 font-medium">{item.displayTitle}</span>
-                    {item.priceCop !== null && (
-                      <span className="shrink-0 font-semibold text-white/55">
-                        {formatCop(item.priceCop)}
-                      </span>
-                    )}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-      )}
     </>
   );
 }

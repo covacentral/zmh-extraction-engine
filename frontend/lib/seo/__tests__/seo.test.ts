@@ -405,4 +405,12 @@ test('static zero-ecommerce & zero-emoji audit across all new SEO, bridge, and h
   assert.match(bridgePage, /formatCop\(product\.priceCop\)/);
   assert.match(bridgePage, /formatCop\(product\.wholesalePrice\)/);
   assert.match(bridgePage, /product\.description/);
+
+  // ADR amendment (D9): Hub page must NOT render any trailing "Productos destacados" list; discovery relies on /sitemap.xml
+  const hubRenderSrc = fs.readFileSync(
+    path.join(FRONTEND_ROOT, 'lib', 'commerce', 'renderHubPage.tsx'),
+    'utf8'
+  );
+  assert.equal(hubRenderSrc.includes('Productos destacados'), false);
+  assert.equal(hubRenderSrc.includes('/p/'), false);
 });
