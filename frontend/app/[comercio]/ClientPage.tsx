@@ -1,8 +1,15 @@
 'use client';
-import { useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import HubAdvisors from '../../components/hub/HubAdvisors';
+import HubHeader from '../../components/hub/HubHeader';
+import HubLinks from '../../components/hub/HubLinks';
+import HubLocation from '../../components/hub/HubLocation';
+import HubNewsRail from '../../components/hub/HubNewsRail';
+import HubSocialRow from '../../components/hub/HubSocialRow';
+import { formatHubUrl } from '../../components/hub/icons';
+import type { PublicHubButton, PublicHubLocation } from '../../lib/commerce/publicHub';
 import type { VisualSearchUiState } from './VisualSearchTrigger';
 
 const EcometriResults = dynamic(() => import('./EcometriResults'), {
@@ -27,45 +34,22 @@ const IDLE_VISUAL_STATE: VisualSearchUiState = {
   degraded: 'none',
 };
 
-/* ─── Icons ──────────────────────────────────────────────────────────── */
-const WhatsappIcon = ({ size = 20 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} className="fill-green-500 shrink-0">
-    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.489-1.761-1.662-2.062-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.82 9.82 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/>
-  </svg>
-);
-
-const InstagramIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-pink-500"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-);
-const TiktokIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-zinc-200"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>
-);
-const FacebookIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-blue-500"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
-);
-const PinterestIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" className="fill-red-500"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.951-7.252 4.195 0 7.453 2.99 7.453 6.98 0 4.175-2.631 7.533-6.284 7.533-1.228 0-2.384-.638-2.778-1.39l-.759 2.894c-.274 1.045-1.018 2.348-1.519 3.143 1.196.368 2.457.567 3.764.567 6.621 0 11.988-5.368 11.988-11.988C24 5.367 18.638 0 12.017 0z"/></svg>
-);
-const YoutubeIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-red-500"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
-);
-const TwitterIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-sky-400"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg>
-);
-const GlobeIcon = ({ size = 18 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="stroke-indigo-400"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-);
-const ChevronRightIcon = () => (
-  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-);
-const ChevronDownIcon = () => (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-);
-const MessageCircleIcon = () => (
-  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-);
 const SearchIcon = () => (
-  <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" className="text-[#57534E] shrink-0"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    width="17"
+    height="17"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.3"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className="hub-cream-muted shrink-0"
+  >
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
 );
 
 /* ─── Safe Matte Brand Contrast Resolver (WCAG >= 4.5:1 vs #FFFFFF) ─── */
@@ -98,59 +82,81 @@ function resolveSafeBrandAccent(rawHex?: string): string {
   if (whiteContrast < 4.5) return FALLBACK;
   return `#${[mr, mg, mb].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 }
-const VerifiedIcon = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" className="fill-green-400 shrink-0"><path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.7l-3.61.81.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82 1.89 3.2 3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"/></svg>
-);
 
-/* ─── URL Sanitizer ──────────────────────────────────────────────────── */
-const formatUrl = (rawUrl: string, phone?: string): string => {
-  if (!rawUrl && phone) return `https://wa.me/${phone.replace(/\D/g, '')}`;
-  if (!rawUrl) return '#';
-  const url = rawUrl.trim();
-  if (!url) return '#';
-  if (/^https?:\/\//i.test(url) || /^mailto:/i.test(url) || /^tel:/i.test(url)) return url;
-  return `https://${url}`;
-};
+const formatUrl = formatHubUrl;
 
-/* ─── Section Label ──────────────────────────────────────────────────── */
-const SectionLabel = ({
-  label,
-  showToggle,
-  expanded,
-  count,
-  onToggle,
-}: {
-  label: string;
-  showToggle: boolean;
-  expanded: boolean;
-  count: number;
-  onToggle: () => void;
-}) => (
-  <div className="w-full flex items-center justify-between px-1 mb-2">
-    <h2 className="text-[10px] font-bold text-white/40 uppercase tracking-widest">{label}</h2>
-    {showToggle && (
-      <button
-        onClick={onToggle}
-        className="flex items-center gap-1 text-[10px] font-bold text-white/50 hover:text-white transition-colors"
-      >
-        <span>{expanded ? 'Colapsar' : `Ver todos (${count})`}</span>
-        <div className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}>
-          <ChevronDownIcon />
-        </div>
-      </button>
-    )}
-  </div>
-);
+function classifyFallbackIntent(
+  btn: PublicHubButton
+): 'channel' | 'wa_chat' | 'social' | 'web' {
+  const type = (btn.type || '').toLowerCase();
+  const url = (btn.url || '').toLowerCase();
+  if (url.includes('channel/') || type === 'channel') return 'channel';
+  if (
+    type === 'whatsapp' ||
+    url.includes('wa.me') ||
+    url.includes('api.whatsapp.com') ||
+    Boolean(btn.phone)
+  ) {
+    return 'wa_chat';
+  }
+  if (
+    type === 'instagram' ||
+    type === 'tiktok' ||
+    type === 'facebook' ||
+    type === 'pinterest' ||
+    type === 'youtube' ||
+    type === 'twitter' ||
+    type === 'x'
+  ) {
+    return 'social';
+  }
+  return 'web';
+}
 
-/* ─── Main Component ─────────────────────────────────────────────────── */
+function matchesQuery(btn: PublicHubButton, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  return (
+    (btn.name || '').toLowerCase().includes(q) ||
+    (btn.role || '').toLowerCase().includes(q)
+  );
+}
+
+function resolveLegacyLocation(data: any): PublicHubLocation | null {
+  if (data?.location && typeof data.location === 'object') {
+    const loc = data.location;
+    const label = String(loc.label || loc.address || data?.address || '').trim();
+    const lat = typeof loc.lat === 'number' ? loc.lat : null;
+    const lng = typeof loc.lng === 'number' ? loc.lng : null;
+    if (!label && (lat === null || lng === null)) return null;
+    return {
+      address: String(loc.address || label),
+      label,
+      lat,
+      lng,
+      mapUrl: typeof loc.mapUrl === 'string' ? loc.mapUrl : undefined,
+    };
+  }
+  const fallbackLabel = String(
+    data?.address || data?.nomenclatura || data?.direccion || ''
+  ).trim();
+  if (!fallbackLabel) return null;
+  return {
+    address: fallbackLabel,
+    label: fallbackLabel,
+    lat: typeof data?.lat === 'number' ? data.lat : null,
+    lng: typeof data?.lng === 'number' ? data.lng : null,
+  };
+}
+
 export default function ClientPage({ commerceId, data, themeHex, RENDER_API = '' }: any) {
-  let { businessName, avatarJid, promoJid, buttons = [], promos = [] } = data;
+  let { promoJid, buttons = [], promos = [] } = data || {};
 
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [activeContactTab, setActiveContactTab] = useState<string>('all');
   const [visualState, setVisualState] = useState<VisualSearchUiState>(IDLE_VISUAL_STATE);
+  const [failedPromos, setFailedPromos] = useState<Record<number, boolean>>({});
+
   const activeCatalogProvider: 'ecometri' | 'surtio' | null =
     data?.catalog?.provider === 'surtio' || data?.catalog?.provider === 'ecometri'
       ? data.catalog.provider
@@ -177,118 +183,44 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
   const isCatalogHidden = data?.hideCatalogButton === true || data?.showCatalogButton === false;
   const showCatalogButton = !isCatalogHidden && (hasCatalogProducts || hasCustomCatalogConfig);
 
-  /* Network spec resolver */
-  const getSpecs = (btn: any) => {
-    const type = (btn.type || '').toLowerCase();
-    const url = btn.url || '';
-    const isChannel = url.includes('channel/') || type === 'channel';
-
-    let linkIntent: 'channel' | 'wa_chat' | 'social' | 'web' = 'web';
-    let Icon: () => JSX.Element = () => <GlobeIcon />;
-    let networkType = type;
-
-    if (isChannel) { linkIntent = 'channel'; Icon = () => <WhatsappIcon />; }
-    else if (type === 'whatsapp' || url.includes('wa.me') || url.includes('api.whatsapp.com') || btn.phone) {
-      linkIntent = 'wa_chat'; Icon = () => <WhatsappIcon />;
-    }
-    else if (type === 'instagram') { linkIntent = 'social'; Icon = InstagramIcon; }
-    else if (type === 'tiktok') { linkIntent = 'social'; Icon = TiktokIcon; }
-    else if (type === 'facebook') { linkIntent = 'social'; Icon = FacebookIcon; }
-    else if (type === 'pinterest') { linkIntent = 'social'; Icon = PinterestIcon; }
-    else if (type === 'youtube') { linkIntent = 'social'; Icon = YoutubeIcon; }
-    else if (type === 'twitter' || type === 'x') { linkIntent = 'social'; Icon = TwitterIcon; }
-
-    /* Resolve WhatsApp avatar */
-    let avatarUrl = btn.scrapedImage || '';
-    let hasAvatar = false;
-    if (linkIntent === 'channel' || linkIntent === 'wa_chat') {
-      let waId = btn.phone || '';
-      if (!waId) {
-        if (url.includes('channel/')) waId = url.split('channel/')[1]?.split('/')[0]?.split('?')[0] || '';
-        else if (url.includes('wa.me/')) waId = url.split('wa.me/')[1]?.split('/')[0]?.split('?')[0] || '';
-        else {
-          try {
-            const u = new URL(url.startsWith('http') ? url : `https://${url}`);
-            waId = u.searchParams.get('phone') || '';
-          } catch { const m = url.match(/[?&]phone=([^&#\s]+)/); if (m) waId = m[1]; }
-        }
-      }
-      waId = waId.replace(/[+\s\-()]/g, '');
-      const isValidWaJid = /^\d{6,20}(?:@(?:s\.whatsapp\.net|g\.us|newsletter))?$/.test(waId);
-      avatarUrl = btn.scrapedImage || (isValidWaJid ? `${RENDER_API}/api/avatar/${encodeURIComponent(waId)}` : '');
-      hasAvatar = Boolean(avatarUrl);
-    }
-
-    return { Icon, avatarUrl, hasAvatar, linkIntent, networkType };
-  };
-
-  /* Filter by search */
-  const filtered = buttons.filter((b: any) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (b.name || '').toLowerCase().includes(q) || (b.role || '').toLowerCase().includes(q);
-  });
-
-  const allWaChats = Array.isArray(data?.waChats)
+  const typedButtons: PublicHubButton[] = Array.isArray(buttons) ? buttons : [];
+  const allWaChats: PublicHubButton[] = Array.isArray(data?.waChats)
     ? data.waChats
-    : buttons.filter((b: any) => getSpecs(b).linkIntent === 'wa_chat');
+    : typedButtons.filter((b) => classifyFallbackIntent(b) === 'wa_chat');
+  const baseChannels: PublicHubButton[] = Array.isArray(data?.channels)
+    ? data.channels
+    : typedButtons.filter((b) => classifyFallbackIntent(b) === 'channel');
+  const baseSocials: PublicHubButton[] = Array.isArray(data?.socialLinks)
+    ? data.socialLinks
+    : typedButtons.filter((b) => classifyFallbackIntent(b) === 'social');
+  const baseWebLinks: PublicHubButton[] = Array.isArray(data?.webLinks)
+    ? data.webLinks
+    : typedButtons.filter((b) => classifyFallbackIntent(b) === 'web');
 
-  const channels  = filtered.filter((b: any) => getSpecs(b).linkIntent === 'channel');
-  const waChats   = filtered.filter((b: any) => getSpecs(b).linkIntent === 'wa_chat');
-  const socials   = filtered.filter((b: any) => getSpecs(b).linkIntent === 'social');
-  const webLinks  = filtered.filter((b: any) => getSpecs(b).linkIntent === 'web');
+  const channels = baseChannels.filter((b) => matchesQuery(b, searchQuery));
+  const waChats = allWaChats.filter((b) => matchesQuery(b, searchQuery));
+  const socials = baseSocials.filter((b) => matchesQuery(b, searchQuery));
+  const webLinks = baseWebLinks.filter((b) => matchesQuery(b, searchQuery));
 
-  const toggle = (key: string) => setExpanded(p => ({ ...p, [key]: !p[key] }));
-
-  /* Contact rows accordion thresholds */
-  const WA_SHOW = 4;
-  const WEB_SHOW = 4;
-
+  const resolvedLocation = resolveLegacyLocation(data);
   const safeBrandHex = resolveSafeBrandAccent(themeHex);
 
   return (
     <main
-      className="flex flex-col items-center px-3.5 py-6 min-h-screen w-full relative bg-black font-sans pb-28 overflow-x-hidden"
-      style={{ '--theme': themeHex, '--brand-safe': safeBrandHex } as any}
+      className="hub-page flex flex-col items-center px-3.5 py-6 min-h-screen w-full relative font-sans pb-24 overflow-x-hidden"
+      style={{ '--theme': themeHex, '--brand-safe': safeBrandHex } as CSSProperties}
     >
-      {/* Subtle ambient top tone */}
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] h-64 opacity-10 blur-[120px] pointer-events-none z-0"
-        style={{ backgroundColor: 'var(--theme)' }}
-      />
-
-      <div className="w-full max-w-md flex flex-col items-center gap-5 z-10">
-
-        {/* ── HEADER: horizontal glass card ── */}
-        <div className="w-full flex items-center gap-3.5 mt-2 p-3.5 rounded-2xl bg-white/[0.05] backdrop-blur-xl border border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
-          {/* Avatar */}
-          <div className="relative shrink-0">
-            <div className="absolute -inset-1 rounded-full blur-lg opacity-50 pointer-events-none" style={{ backgroundColor: 'var(--theme)' }} />
-            <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-white/20 shadow-xl bg-zinc-950 z-10">
-              <img
-                src={
-                  avatarJid
-                    ? `${RENDER_API}/api/avatar/${encodeURIComponent(avatarJid)}`
-                    : `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName || 'BMM')}&background=000&color=fff`
-                }
-                alt={businessName}
-                className="w-full h-full object-cover"
-                onError={(e) => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName)}&background=000&color=fff`; }}
-              />
-            </div>
-          </div>
-          {/* Business info */}
-          <div className="flex flex-col min-w-0 flex-1">
-            <h1 className="text-base font-black text-white leading-tight break-words">{businessName}</h1>
-            {(data?.city || data?.category || data?.businessType) && (
-              <span className="text-[11px] text-white/50 mt-0.5 leading-tight">
-                {data?.city || data?.category || data?.businessType}
-              </span>
-            )}
-          </div>
-          {/* Theme accent dot */}
-          <div className="w-2.5 h-2.5 rounded-full shrink-0 opacity-80" style={{ backgroundColor: 'var(--theme)' }} />
-        </div>
+      <div className="w-full max-w-md flex flex-col items-center gap-4">
+        <HubHeader
+          data={{
+            businessName: data?.businessName || '',
+            avatarJid: data?.avatarJid || '',
+            city: data?.city || '',
+            category: data?.category || '',
+            businessType: data?.businessType || '',
+          }}
+          renderApi={RENDER_API}
+        />
 
         {/* ── OPTION B: SEAMLESS DUAL-TRAY CATALOG & SEARCH CARD ── */}
         <div className="hub-catalog-card w-full rounded-2xl overflow-hidden">
@@ -462,343 +394,35 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
           })()}
         </div>
 
-        {/* ══════════════════════════════════════════════════════════════════
-            MODULE 0 — SOCIAL MEDIA: 4-COLUMN BRAND GRID (top placement)
-        ══════════════════════════════════════════════════════════════════ */}
-        {socials.length > 0 && (
-          <div className="w-full flex flex-col">
-            <SectionLabel label="Redes Sociales" showToggle={false} expanded={true} count={0} onToggle={() => {}} />
-            <div className="grid grid-cols-4 gap-2 w-full">
-              {socials.map((btn: any, i: number) => {
-                const { Icon, networkType } = getSpecs(btn);
-                const href = formatUrl(btn.url, btn.phone);
-                let border = 'border-white/10 hover:border-white/20 bg-white/[0.04]';
-                if (networkType === 'instagram') border = 'border-pink-500/30 hover:border-pink-500/60 bg-gradient-to-br from-purple-950/30 via-pink-950/20 to-transparent';
-                else if (networkType === 'tiktok') border = 'border-zinc-600/50 hover:border-zinc-400/50 bg-white/[0.03]';
-                else if (networkType === 'facebook') border = 'border-blue-500/30 hover:border-blue-500/60 bg-blue-950/20';
-                else if (networkType === 'youtube') border = 'border-red-500/30 hover:border-red-500/60 bg-red-950/20';
-                else if (networkType === 'twitter' || networkType === 'x') border = 'border-sky-500/30 hover:border-sky-500/60 bg-sky-950/20';
-                else if (networkType === 'pinterest') border = 'border-red-600/30 hover:border-red-600/60 bg-red-950/20';
-                return (
-                  <motion.a
-                    key={i}
-                    initial={{ opacity: 0, scale: 0.88 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.03 }}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`flex flex-col items-center justify-center gap-1.5 py-3 px-1 rounded-2xl backdrop-blur border transition-all group hover:scale-[1.04] active:scale-[0.96] text-center ${border}`}
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <Icon />
-                    </div>
-                    <span className="text-[10px] font-bold text-white/80 group-hover:text-white transition-colors leading-tight line-clamp-1 w-full px-0.5">
-                      {btn.name}
-                    </span>
-                  </motion.a>
-                );
-              })}
-            </div>
+        <HubSocialRow data={{ socialLinks: socials }} />
+        <HubNewsRail data={{ channels }} renderApi={RENDER_API} />
+        <HubAdvisors data={{ waChats }} renderApi={RENDER_API} />
+        <HubLinks data={{ webLinks }} forceExpand={Boolean(searchQuery)} />
+
+        {Array.isArray(promos) && promos.length > 0 && (
+          <div className="w-full flex flex-col gap-3">
+            {promos.map((promoId: string, idx: number) => {
+              if (failedPromos[idx]) return null;
+              return (
+                <div
+                  key={`${promoId}-${idx}`}
+                  className="hub-section-flush w-full aspect-square overflow-hidden"
+                >
+                  <img
+                    src={`${RENDER_API}/api/avatar/${encodeURIComponent(promoId)}`}
+                    alt={`Promocion ${idx + 1}`}
+                    width={448}
+                    height={448}
+                    className="w-full h-full object-cover"
+                    onError={() => setFailedPromos((p) => ({ ...p, [idx]: true }))}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* ══════════════════════════════════════════════════════════════════
-            MODULE 1 — CHANNELS: HORIZONTAL STORY CAROUSEL (no vertical list)
-        ══════════════════════════════════════════════════════════════════ */}
-        {channels.length > 0 && (
-          <div className="w-full flex flex-col">
-            <div className="flex items-center justify-between px-1 mb-2.5">
-              <h2 className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Canales de Novedades</h2>
-              <span className="text-[10px] text-white/30 font-medium">Desliza →</span>
-            </div>
-
-            {/* Full-width carousel breaking out of max-w-md so the next card peeks at screen edge */}
-            <div
-              className="w-screen -mx-3.5 overflow-x-auto"
-              style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as any}
-            >
-              <div className="flex gap-3 px-3.5 py-2">
-                {channels.map((btn: any, i: number) => {
-                  const { avatarUrl, hasAvatar } = getSpecs(btn);
-                  const href = formatUrl(btn.url, btn.phone);
-                  return (
-                    <motion.a
-                      key={i}
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.05 }}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex flex-col items-center w-[76px] shrink-0 group"
-                    >
-                      {/* Badge at top — fixed position, not pushed by name length */}
-                      <span className="text-[9px] uppercase tracking-widest font-bold text-green-400 bg-green-500/15 border border-green-500/30 px-2 py-0.5 rounded-full mb-2">
-                        Canal
-                      </span>
-
-                      {/* Circular avatar with green ring */}
-                      <div className="relative mb-2">
-                        <div className="absolute -inset-[3px] rounded-full bg-gradient-to-br from-green-400 via-green-500 to-green-700 opacity-80 group-hover:opacity-100 transition-opacity" />
-                        <div className="relative w-[60px] h-[60px] rounded-full overflow-hidden bg-zinc-900 border-2 border-black">
-                          {hasAvatar ? (
-                            <img
-                              src={avatarUrl}
-                              alt={btn.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-green-950">
-                              <WhatsappIcon size={24} />
-                            </div>
-                          )}
-                        </div>
-                        {/* Verified checkmark */}
-                        <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-green-500 border-2 border-black flex items-center justify-center">
-                          <svg viewBox="0 0 24 24" width="10" height="10" className="fill-black"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
-                        </div>
-                      </div>
-
-                      {/* Name — 2 lines max, centered */}
-                      <span className="text-[11px] font-semibold text-white text-center line-clamp-2 w-full leading-tight">
-                        {btn.name}
-                      </span>
-                    </motion.a>
-                  );
-                })}
-                {/* Trailing spacer so last card doesn't sit flush against edge */}
-                <div className="w-3.5 shrink-0" />
-              </div>
-            </div>
-          </div>
-        )}
-
-
-        {/* ══════════════════════════════════════════════════════════════════
-            MODULE 2 — DIRECT CONTACTS: CATEGORY TABS + VERTICAL SCROLL CAROUSEL
-        ══════════════════════════════════════════════════════════════════ */}
-        {waChats.length > 0 && (() => {
-          const allRoles: string[] = waChats.map((b: any) => (b.role || '').trim()).filter(Boolean);
-          const uniqueRoles: string[] = Array.from(new Set<string>(allRoles));
-          const hasTabs = uniqueRoles.length > 1;
-          const visibleContacts = activeContactTab === 'all'
-            ? waChats
-            : waChats.filter((b: any) => (b.role || '').trim() === activeContactTab);
-          return (
-            <div className="w-full flex flex-col gap-2">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Atencion Directa &amp; Asesores</h2>
-                {visibleContacts.length > 2 && <span className="text-[10px] text-white/30 font-medium">Desplaza</span>}
-              </div>
-
-              {hasTabs && (
-                <div className="w-full overflow-x-auto" style={{ scrollbarWidth: 'none' } as any}>
-                  <div className="flex gap-1.5 pb-0.5">
-                    <button
-                      onClick={() => setActiveContactTab('all')}
-                      className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wide transition-all ${activeContactTab === 'all' ? 'bg-green-500 text-black shadow-[0_0_12px_rgba(34,197,94,0.4)]' : 'bg-white/[0.06] text-white/60 hover:bg-white/10 border border-white/10'}`}
-                    >
-                      Todos ({waChats.length})
-                    </button>
-                    {uniqueRoles.map((role: string) => (
-                      <button
-                        key={role}
-                        onClick={() => setActiveContactTab(role)}
-                        className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wide transition-all ${activeContactTab === role ? 'bg-green-500 text-black shadow-[0_0_12px_rgba(34,197,94,0.4)]' : 'bg-white/[0.06] text-white/60 hover:bg-white/10 border border-white/10'}`}
-                      >
-                        {role} ({waChats.filter((b: any) => (b.role || '').trim() === role).length})
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div
-                className="w-full flex flex-col gap-2.5 overflow-y-auto"
-                style={{ maxHeight: '315px', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as any}
-              >
-                {visibleContacts.map((btn: any, i: number) => {
-                  const { avatarUrl, hasAvatar } = getSpecs(btn);
-                  const href = formatUrl(btn.url, btn.phone);
-                  return (
-                    <a key={i} href={href} target="_blank" rel="noopener noreferrer"
-                      className="w-full flex items-center gap-3 p-3.5 rounded-2xl bg-zinc-900/80 backdrop-blur border border-green-500/20 hover:border-green-500/50 transition-all group hover:scale-[1.01] active:scale-[0.99] shrink-0"
-                    >
-                      <div className="relative shrink-0">
-                        <div className="w-12 h-12 rounded-full overflow-hidden bg-zinc-800 border-2 border-green-500/30">
-                          {hasAvatar
-                            ? <img src={avatarUrl} alt={btn.name} className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-                            : <div className="w-full h-full flex items-center justify-center bg-green-950"><WhatsappIcon size={20} /></div>}
-                        </div>
-                        <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-black" />
-                      </div>
-                      <div className="flex flex-col flex-1 min-w-0">
-                        <span className="text-sm font-bold text-white group-hover:text-green-300 transition-colors leading-snug break-words">{btn.name}</span>
-                        <span className="text-xs text-white/55 mt-0.5 leading-snug break-words">{btn.role || 'Chat Directo de WhatsApp'}</span>
-                      </div>
-                      <div className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full bg-green-500/20 group-hover:bg-green-500 text-green-400 group-hover:text-black border border-green-500/40 text-[11px] font-bold uppercase tracking-wide transition-all">
-                        <MessageCircleIcon /><span>Escribir</span>
-                      </div>
-                    </a>
-                  );
-                })}
-                {visibleContacts.length > 2 && (
-                  <div className="sticky bottom-0 h-8 bg-gradient-to-t from-black to-transparent pointer-events-none -mt-8" />
-                )}
-              </div>
-            </div>
-          );
-        })()}
-
-
-
-        {/* ══════════════════════════════════════════════════════════════════
-            MODULE 4 — WEB LINKS: 2-COLUMN GRID WITH FULL TEXT
-        ══════════════════════════════════════════════════════════════════ */}
-        {webLinks.length > 0 && (() => {
-          const isExpanded = Boolean(expanded['web']) || Boolean(searchQuery);
-          const show = isExpanded ? webLinks : webLinks.slice(0, WEB_SHOW);
-          const needToggle = webLinks.length > WEB_SHOW;
-          return (
-            <div className="w-full flex flex-col">
-              <SectionLabel label="Sitios & Navegacion Web" showToggle={needToggle && !searchQuery} expanded={isExpanded} count={webLinks.length} onToggle={() => toggle('web')} />
-              <div className="grid grid-cols-2 gap-2.5 w-full">
-                {show.map((btn: any, i: number) => {
-                  const href = formatUrl(btn.url, btn.phone);
-                  return (
-                    <motion.a
-                      key={i}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.04 }}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex flex-col gap-2 p-3.5 rounded-2xl bg-zinc-900/80 backdrop-blur border border-indigo-500/20 hover:border-indigo-500/50 transition-all group hover:scale-[1.02] active:scale-[0.98]"
-                    >
-                      <div className="flex items-center justify-between w-full">
-                        <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center group-hover:scale-105 transition-transform">
-                          <GlobeIcon size={17} />
-                        </div>
-                        <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                          Web
-                        </span>
-                      </div>
-                      {/* Name and role — NOT truncated; wraps naturally */}
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-bold text-white group-hover:text-indigo-200 transition-colors leading-snug break-words">
-                          {btn.name}
-                        </span>
-                        <span className="text-[11px] text-white/50 leading-snug break-words">
-                          {btn.role || 'Pagina Web Externa'}
-                        </span>
-                      </div>
-                    </motion.a>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* ── PROMOS ── */}
-        {promos.length > 0 && (
-          <div className="w-full flex flex-col gap-3 mt-1">
-            {promos.map((promoId: string, idx: number) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + idx * 0.1 }}
-                className="w-full aspect-square rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10"
-              >
-                <img
-                  src={`${RENDER_API}/api/avatar/${promoId}?t=${Date.now()}`}
-                  alt={`Promo ${idx + 1}`}
-                  className="w-full h-full object-cover"
-                  onError={(e) => { e.currentTarget.src = 'https://ui-avatars.com/api/?name=PROMO&background=18181b&color=fff&size=500'; }}
-                />
-              </motion.div>
-            ))}
-          </div>
-        )}
-
-        {/* ── LOCATION MAP CARD ── */}
-        {(data?.location?.label || data?.address || data?.nomenclatura || data?.direccion) && (() => {
-          // New format: data.location = { label, lat, lng }
-          // Old flat fields: data.address / data.lat / data.lng (backward compat)
-          const loc = (data?.location && typeof data.location === 'object') ? data.location : {};
-          const displayLabel: string = loc.label || data?.address || data?.nomenclatura || data?.direccion || '';
-          
-          const lat: number | undefined = loc.lat ?? data?.lat;
-          const lng: number | undefined = loc.lng ?? data?.lng;
-          const coordsString: string = loc.coordinates || data?.coordinates || '';
-
-          let mapsQuery: string;
-          if (lat && lng) {
-            mapsQuery = `${lat},${lng}`;
-          } else if (coordsString) {
-            mapsQuery = coordsString;
-          } else {
-            mapsQuery = encodeURIComponent(displayLabel);
-          }
-
-          const embedUrl = `https://maps.google.com/maps?q=${mapsQuery}&z=16&ie=UTF8&iwloc=&output=embed`;
-          const mapsLink = `https://maps.google.com/maps?q=${mapsQuery}`;
-
-          return (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="w-full rounded-2xl overflow-hidden bg-gradient-to-b from-zinc-900 to-black border border-red-500/20 shadow-[0_8px_30px_rgba(239,68,68,0.15)] relative"
-            >
-              <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-red-500/50 to-transparent" />
-              
-              {/* Header row: nomenclatura label + controls */}
-              <div className="flex items-start justify-between gap-3 p-4">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.2)]">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-red-400">
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                      <circle cx="12" cy="10" r="3"></circle>
-                    </svg>
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-bold text-white leading-snug break-words">{displayLabel}</span>
-                    <span className="text-[11px] text-red-400/80 font-medium tracking-wide mt-0.5">Ubicacion Central</span>
-                  </div>
-                </div>
-                <div className="flex items-center shrink-0">
-                  <a
-                    href={mapsLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[10px] font-bold uppercase tracking-wider px-3 py-2 rounded-xl bg-red-500 text-black hover:bg-red-400 shadow-[0_0_15px_rgba(239,68,68,0.3)] transition-all transform hover:scale-105 active:scale-95"
-                  >
-                    Abrir App
-                  </a>
-                </div>
-              </div>
-
-              {/* Map iframe — always expanded */}
-              <div style={{ overflow: 'hidden' }}>
-                <iframe
-                  title="Ubicacion"
-                  src={embedUrl}
-                  width="100%"
-                  height="220"
-                  style={{ border: 0, display: 'block' }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              </div>
-            </motion.div>
-          );
-        })()}
-
+        <HubLocation data={{ location: resolvedLocation }} />
       </div>
     </main>
   );

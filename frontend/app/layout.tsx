@@ -4,9 +4,9 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export const metadata: Metadata = {
-  title: 'BODEGA MAYORISTA MONTERIA | Concentrador Oficial',
+  title: 'BODEGA MAYORISTA MONTERIA',
   description:
-    'Canales oficiales, asesores directos de WhatsApp y catalogo mayorista en Monteria, Cordoba.',
+    'Asesores de WhatsApp, novedades y catalogo mayorista en Monteria, Cordoba.',
   verification: {
     google: '9D1bYHZl_UWGDbE9z1g9qD9RV0yt2-qV4KNPynlDSrs',
   },

@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import { WhatsappMonoIcon } from '../../components/hub/icons';
 import type { CatalogProviderId } from '../../lib/catalog/types';
-import { CANONICAL_SITE_ORIGIN } from '../../lib/commerce/tenant';
 import { resolveProductEndpoint } from '../../lib/catalog/useCatalogSearch';
+import { CANONICAL_SITE_ORIGIN } from '../../lib/commerce/tenant';
 import { formatCop } from '../../lib/ecometri/normalize';
 import type { ProductDetailDTO, ProductDTO } from '../../lib/ecometri/types';
+import { HUB_COPY } from '../../lib/hub/microcopy';
 import type { WaChat } from '../../lib/seo/types';
 import { buildWhatsappLink } from '../../lib/seo/whatsapp';
 
@@ -22,9 +23,10 @@ const detailSessionCache = new Map<string, ProductDetailDTO>();
 
 const CloseIcon = () => (
   <svg
+    aria-hidden="true"
     viewBox="0 0 24 24"
-    width="17"
-    height="17"
+    width="16"
+    height="16"
     fill="none"
     stroke="currentColor"
     strokeWidth="2.2"
@@ -38,6 +40,7 @@ const CloseIcon = () => (
 
 const CopyIcon = () => (
   <svg
+    aria-hidden="true"
     viewBox="0 0 24 24"
     width="13"
     height="13"
@@ -55,6 +58,7 @@ const CopyIcon = () => (
 
 const CheckIcon = () => (
   <svg
+    aria-hidden="true"
     viewBox="0 0 24 24"
     width="13"
     height="13"
@@ -71,9 +75,10 @@ const CheckIcon = () => (
 
 const ExternalLinkIcon = () => (
   <svg
+    aria-hidden="true"
     viewBox="0 0 24 24"
-    width="15"
-    height="15"
+    width="13"
+    height="13"
     fill="none"
     stroke="currentColor"
     strokeWidth="2.2"
@@ -89,6 +94,7 @@ const ExternalLinkIcon = () => (
 
 const PackageIcon = () => (
   <svg
+    aria-hidden="true"
     viewBox="0 0 24 24"
     width="34"
     height="34"
@@ -97,7 +103,7 @@ const PackageIcon = () => (
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
-    className="text-white/25"
+    className="hub-ink-muted"
   >
     <path d="M16.5 9.4 7.55 4.24" />
     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
@@ -273,6 +279,9 @@ export default function ProductQuickView({
         product.attributes.modelRef ||
         visibleColors.length > 0)
   );
+  const hasDefinitionRows = Boolean(
+    resolvedSku || loadingDetail || hasVisibleAttributes || resolvedDescription
+  );
 
   const handleCopySku = async () => {
     if (!resolvedSku) return;
@@ -304,24 +313,25 @@ export default function ProductQuickView({
       aria-labelledby={titleId}
       onClose={handleCloseEvent}
       {...dialogAttrs}
-      className="product-quickview m-auto w-[calc(100%-1.5rem)] max-w-md rounded-3xl border border-white/12 bg-zinc-950 p-0 text-white shadow-2xl"
+      className="product-quickview hub-section-cream m-auto w-[calc(100%-1.5rem)] max-w-md overflow-hidden p-0"
     >
       {product && (
         <div className="flex max-h-[86vh] w-full flex-col overflow-hidden">
-          {/* Media frame */}
-          <div className="relative flex aspect-square max-h-[290px] w-full items-center justify-center overflow-hidden border-b border-white/10 bg-zinc-900">
+          <div className="hub-surface-stone relative flex aspect-square max-h-[280px] w-full items-center justify-center overflow-hidden">
             {product.imageUrl && !imgFailed ? (
               <img
                 src={product.imageUrl}
                 alt={visibleTitle}
-                className="h-full w-full object-contain bg-zinc-950"
+                width={280}
+                height={280}
+                className="h-full w-full object-contain"
                 onError={() => setImgFailed(true)}
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-2">
                 <PackageIcon />
-                <span className="text-[11px] font-medium text-white/40">
-                  Sin imagen
+                <span className="text-xs font-medium hub-ink-muted">
+                  {HUB_COPY.noImage}
                 </span>
               </div>
             )}
@@ -331,56 +341,60 @@ export default function ProductQuickView({
               onClick={() => dialogRef.current?.close()}
               aria-label="Cerrar detalle de producto"
               autoFocus
-              className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/80 text-white/80 transition-colors duration-150 hover:border-white/30 hover:text-white"
+              className="hub-pill absolute right-3 top-3 flex h-9 w-9 items-center justify-center"
             >
               <CloseIcon />
             </button>
           </div>
 
-          {/* Content */}
           <div className="flex flex-col gap-3.5 overflow-y-auto p-5">
             <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2 text-[11px] font-semibold">
+              <div className="flex items-center gap-2 text-xs font-semibold">
                 <span
+                  aria-hidden="true"
                   className={`h-2 w-2 rounded-full ${
-                    resolvedInStock ? 'bg-green-500' : 'bg-zinc-500'
+                    resolvedInStock ? 'hub-dot-available' : 'hub-dot-muted'
                   }`}
                 />
-                <span className={resolvedInStock ? 'text-green-400' : 'text-zinc-400'}>
+                <span
+                  className={
+                    resolvedInStock ? 'hub-status-available' : 'hub-ink-muted'
+                  }
+                >
                   {resolvedInStock ? 'Disponible' : 'Agotado'}
                 </span>
               </div>
 
               <h1
                 id={titleId}
-                className="text-lg font-bold leading-snug text-white break-words"
+                className="text-lg font-bold leading-snug hub-ink break-words"
               >
                 {visibleTitle}
               </h1>
 
               <div className="flex flex-col gap-1 pt-0.5">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black tracking-tight text-white">
+                  <span className="text-2xl font-black tracking-tight hub-ink">
                     {formatCop(resolvedPriceCop)}
                   </span>
                   {resolvedPriceCop !== null && (
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
+                    <span className="text-xs font-semibold uppercase tracking-wider hub-ink-muted">
                       COP
                     </span>
                   )}
                 </div>
 
                 {resolvedWholesalePrice !== null && (
-                  <div className="flex flex-wrap items-baseline gap-1.5 text-xs font-medium text-white/65">
+                  <div className="flex flex-wrap items-baseline gap-1.5 text-xs font-medium hub-ink-muted">
                     <span>
                       {resolvedWholesaleMin && resolvedWholesaleMin >= 2
                         ? `Al por mayor (desde ${resolvedWholesaleMin} unid.):`
                         : 'Al por mayor:'}
                     </span>
-                    <span className="font-bold text-emerald-300">
+                    <span className="font-bold hub-ink">
                       {formatCop(resolvedWholesalePrice)}
                     </span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-white/40">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider hub-ink-muted">
                       COP
                     </span>
                   </div>
@@ -388,78 +402,84 @@ export default function ProductQuickView({
               </div>
             </div>
 
-            {/* Codigo / Referencia (SKU) */}
-            {(resolvedSku || loadingDetail) && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-zinc-900/90 px-3.5 py-2.5">
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">
-                    Codigo / Referencia
-                  </span>
-                  {resolvedSku ? (
-                    <span
-                      ref={skuTextRef}
-                      className="font-mono text-sm font-bold tracking-wider text-white select-all"
-                    >
-                      {resolvedSku}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-white/40">Consultando...</span>
-                  )}
-                </div>
+            {hasDefinitionRows && (
+              <dl className="flex flex-col text-xs">
+                {(resolvedSku || loadingDetail) && (
+                  <div className="hub-divider flex items-center justify-between gap-3 py-2.5">
+                    <div className="flex items-baseline gap-2 min-w-0">
+                      <dt className="font-semibold hub-ink-muted shrink-0">
+                        Referencia:
+                      </dt>
+                      <dd className="min-w-0">
+                        {resolvedSku ? (
+                          <span
+                            ref={skuTextRef}
+                            className="font-mono text-sm font-bold hub-ink select-all"
+                          >
+                            {resolvedSku}
+                          </span>
+                        ) : (
+                          <span className="hub-ink-muted">Consultando</span>
+                        )}
+                      </dd>
+                    </div>
 
-                {resolvedSku && (
-                  <button
-                    type="button"
-                    onClick={handleCopySku}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1.5 text-[11px] font-bold text-white/85 transition-colors duration-150 hover:border-white/30 hover:bg-white/12 hover:text-white"
-                  >
-                    {copied ? <CheckIcon /> : <CopyIcon />}
-                    <span>{copied ? 'Copiado' : 'Copiar'}</span>
-                  </button>
+                    {resolvedSku && (
+                      <button
+                        type="button"
+                        onClick={handleCopySku}
+                        className="hub-pill inline-flex shrink-0 items-center gap-1.5 px-3 py-1 text-[11px] font-semibold"
+                      >
+                        {copied ? <CheckIcon /> : <CopyIcon />}
+                        <span>{copied ? 'Copiado' : 'Copiar'}</span>
+                      </button>
+                    )}
+                  </div>
                 )}
-              </div>
+
+                {product.attributes?.brand && (
+                  <div className="hub-divider flex items-baseline justify-between gap-3 py-2">
+                    <dt className="font-semibold hub-ink-muted">Marca:</dt>
+                    <dd className="font-semibold hub-ink text-right">
+                      {product.attributes.brand}
+                    </dd>
+                  </div>
+                )}
+
+                {product.attributes?.modelRef && (
+                  <div className="hub-divider flex items-baseline justify-between gap-3 py-2">
+                    <dt className="font-semibold hub-ink-muted">Modelo:</dt>
+                    <dd className="font-semibold hub-ink text-right">
+                      {product.attributes.modelRef}
+                    </dd>
+                  </div>
+                )}
+
+                {visibleColors.length > 0 && (
+                  <div className="hub-divider flex items-baseline justify-between gap-3 py-2">
+                    <dt className="font-semibold hub-ink-muted">Color:</dt>
+                    <dd className="font-semibold hub-ink text-right">
+                      {visibleColors.join(', ')}
+                    </dd>
+                  </div>
+                )}
+
+                {resolvedDescription && (
+                  <div className="hub-divider flex flex-col gap-1 py-2.5">
+                    <dt className="font-semibold hub-ink-muted">Detalles:</dt>
+                    <dd className="text-xs leading-relaxed hub-ink break-words">
+                      {resolvedDescription}
+                    </dd>
+                  </div>
+                )}
+              </dl>
             )}
 
             <span className="sr-only" aria-live="polite">
               {copied && resolvedSku ? `Codigo ${resolvedSku} copiado` : ''}
             </span>
 
-            {hasVisibleAttributes && product?.attributes && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {product.attributes.brand && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-zinc-900/80 px-2.5 py-1 text-[11px] font-medium text-white/75">
-                    <span className="text-white/45">Marca:</span>
-                    <span className="font-semibold text-white">{product.attributes.brand}</span>
-                  </span>
-                )}
-                {product.attributes.modelRef && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-zinc-900/80 px-2.5 py-1 text-[11px] font-medium text-white/75">
-                    <span className="text-white/45">Modelo:</span>
-                    <span className="font-semibold text-white">{product.attributes.modelRef}</span>
-                  </span>
-                )}
-                {visibleColors.length > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-zinc-900/80 px-2.5 py-1 text-[11px] font-medium text-white/75">
-                    <span className="text-white/45">Color:</span>
-                    <span className="font-semibold text-white">{visibleColors.join(', ')}</span>
-                  </span>
-                )}
-              </div>
-            )}
-
-            {resolvedDescription && (
-              <div className="rounded-xl border border-white/[0.08] bg-zinc-900/60 p-3.5">
-                <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-white/45">
-                  Detalles
-                </span>
-                <p className="text-xs leading-relaxed text-white/75 break-words">
-                  {resolvedDescription}
-                </p>
-              </div>
-            )}
-
-            {/* Actions: sharp, restrained hierarchy (never competing with main catalog CTA) */}
-            <div className="mt-1 flex flex-col gap-2">
+            <div className="mt-1 flex flex-col items-center gap-2.5">
               {(() => {
                 const primaryAdvisor =
                   Array.isArray(waChats) && waChats.length > 0 ? waChats[0] : null;
@@ -480,37 +500,23 @@ export default function ProductQuickView({
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-green-500 px-4 py-3 text-sm font-bold text-black transition-colors duration-150 hover:bg-green-400 active:scale-[0.99]"
+                    className="hub-pill-primary flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-bold"
                   >
-                    <span>Consultar disponibilidad por WhatsApp</span>
+                    <WhatsappMonoIcon size={17} />
+                    <span>{HUB_COPY.whatsapp}</span>
                   </a>
                 );
               })()}
-              {provider === 'surtio' && product.slug && (
-                <Link
-                  href={`/p/${product.slug}`}
-                  onClick={() => dialogRef.current?.close()}
-                  className="flex w-full items-center justify-center rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-2.5 text-xs font-bold text-white transition-colors duration-150 hover:bg-white/[0.14]"
-                >
-                  Abrir ficha compartible
-                </Link>
-              )}
+
               <a
                 href={product.productUrl}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-bold text-black transition-colors duration-150 hover:bg-zinc-200 active:scale-[0.99]"
+                className="hub-link-quiet inline-flex items-center justify-center gap-1.5 py-1 text-xs font-semibold"
               >
-                <span>Ver en Catalogo</span>
+                <span>{HUB_COPY.viewInCatalog}</span>
                 <ExternalLinkIcon />
               </a>
-              <button
-                type="button"
-                onClick={() => dialogRef.current?.close()}
-                className="w-full rounded-2xl border border-white/10 bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white/70 transition-colors duration-150 hover:border-white/20 hover:text-white"
-              >
-                Volver al panel
-              </button>
             </div>
           </div>
         </div>

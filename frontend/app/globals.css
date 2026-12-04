@@ -4,15 +4,24 @@
 
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    --background: 20 11% 7%;
+    --foreground: 38 44% 96%;
+    --hub-bg-deep: #141210;
+    --hub-carbon: #1C1A19;
+    --hub-cream: #FAF7F2;
+    --hub-stone: #EFEBE3;
+    --hub-ink: #1C1917;
+    --hub-ink-2: #57534E;
+    --hub-ink-on-dark-2: #B8B0A6;
+    --hub-available: #047857;
+    --hub-hairline-dark: rgba(255, 255, 255, 0.08);
   }
 }
 
 body {
-  color: hsl(var(--foreground));
-  background-color: hsl(var(--background));
-  @apply antialiased min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-background to-background;
+  color: var(--hub-cream);
+  background-color: var(--hub-bg-deep);
+  @apply antialiased min-h-screen;
 }
 
 dialog.product-quickview[open] {
@@ -187,21 +196,264 @@ dialog.product-quickview::backdrop {
   }
 }
 
+/* ── Option B Unified Hub Surfaces, Controls & Rails ── */
+.hub-page {
+  background-color: var(--hub-bg-deep);
+  color: var(--hub-cream);
+}
+
+.hub-section {
+  background-color: var(--hub-carbon);
+  color: var(--hub-cream);
+  border-radius: 1.25rem;
+  padding: 1rem 1.125rem;
+}
+
+.hub-section-flush {
+  background-color: var(--hub-carbon);
+  color: var(--hub-cream);
+  border-radius: 1.25rem;
+}
+
+.hub-map-frame {
+  border: 0;
+  display: block;
+}
+
+.hub-section-cream {
+  background-color: var(--hub-cream);
+  color: var(--hub-ink);
+  border-radius: 1.5rem;
+}
+
+.hub-surface-stone {
+  background-color: var(--hub-stone);
+  color: var(--hub-ink);
+}
+
+.hub-ink {
+  color: var(--hub-ink);
+}
+
+.hub-ink-muted {
+  color: var(--hub-ink-2);
+}
+
+.hub-ink-on-dark {
+  color: var(--hub-cream);
+}
+
+.hub-ink-on-dark-muted {
+  color: var(--hub-ink-on-dark-2);
+}
+
+.hub-dot-available {
+  background-color: var(--hub-available);
+}
+
+.hub-dot-muted {
+  background-color: var(--hub-ink-on-dark-2);
+}
+
+.hub-section-cream .hub-dot-muted {
+  background-color: var(--hub-ink-2);
+}
+
+.hub-divider {
+  border-top: 1px solid var(--hub-hairline-dark);
+}
+
+.hub-section-cream .hub-divider {
+  border-top: 1px solid rgba(28, 25, 23, 0.1);
+}
+
+.hub-row {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: inherit;
+  transition: background-color 150ms ease-out;
+}
+
+.hub-row + .hub-row {
+  border-top: 1px solid var(--hub-hairline-dark);
+}
+
+.hub-section-cream .hub-row + .hub-row {
+  border-top: 1px solid rgba(28, 25, 23, 0.1);
+}
+
+.hub-row:hover {
+  background-color: rgba(250, 247, 242, 0.04);
+}
+
+.hub-section-cream .hub-row:hover {
+  background-color: rgba(28, 25, 23, 0.04);
+}
+
+.hub-icon-slot {
+  background-color: rgba(250, 247, 242, 0.06);
+  color: var(--hub-cream);
+  transition: background-color 150ms ease-out;
+}
+
+.hub-icon-slot:hover,
+a:hover > .hub-icon-slot {
+  background-color: rgba(250, 247, 242, 0.11);
+}
+
+.hub-pill {
+  background-color: var(--hub-cream);
+  color: var(--hub-ink);
+  border-radius: 9999px;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+
+.hub-section-cream .hub-pill {
+  background-color: var(--hub-stone);
+  color: var(--hub-ink);
+}
+
+.hub-pill:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.hub-pill:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.hub-pill-primary {
+  background-color: var(--hub-cream);
+  color: var(--hub-ink);
+  border-radius: 0.875rem;
+  min-height: 46px;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+
+.hub-section-cream .hub-pill-primary {
+  background-color: var(--hub-ink);
+  color: var(--hub-cream);
+}
+
+.hub-pill-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.hub-pill-primary:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.hub-link-quiet {
+  color: var(--hub-ink-on-dark-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 150ms ease-out;
+}
+
+.hub-link-quiet:hover {
+  color: var(--hub-cream);
+  text-decoration-thickness: 2px;
+}
+
+.hub-section-cream .hub-link-quiet {
+  color: var(--hub-ink-2);
+}
+
+.hub-section-cream .hub-link-quiet:hover {
+  color: var(--hub-ink);
+}
+
+.hub-tab {
+  background-color: transparent;
+  color: var(--hub-ink-on-dark-2);
+  border-radius: 9999px;
+  min-height: 36px;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.hub-tab:hover {
+  color: var(--hub-cream);
+  background-color: rgba(250, 247, 242, 0.05);
+}
+
+.hub-tab[aria-selected="true"] {
+  background-color: var(--hub-cream);
+  color: var(--hub-ink);
+}
+
+.hub-section-cream .hub-tab[aria-selected="true"] {
+  background-color: var(--hub-ink);
+  color: var(--hub-cream);
+}
+
+.hub-rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hub-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-rail > * {
+  scroll-snap-align: start;
+}
+
+.hub-row:focus-visible,
+.hub-pill:focus-visible,
+.hub-pill-primary:focus-visible,
+.hub-link-quiet:focus-visible,
+.hub-tab:focus-visible,
+.hub-focus-dark:focus-visible {
+  outline: 2px solid var(--hub-cream);
+  outline-offset: 2px;
+}
+
+.hub-section-cream .hub-row:focus-visible,
+.hub-section-cream .hub-pill:focus-visible,
+.hub-section-cream .hub-pill-primary:focus-visible,
+.hub-section-cream .hub-link-quiet:focus-visible,
+.hub-section-cream .hub-tab:focus-visible,
+.hub-section-cream a:focus-visible,
+.hub-section-cream button:focus-visible {
+  outline: 2px solid var(--brand-safe, var(--hub-ink));
+  outline-offset: 2px;
+}
+
 @media (prefers-contrast: more) {
   .hub-cream-input-row,
   .hub-cream-row-active,
   .hub-cream-row-muted {
     border-bottom-color: #57534E;
   }
+
+  .hub-divider,
+  .hub-row + .hub-row {
+    border-top-color: var(--hub-ink-on-dark-2);
+  }
+
+  .hub-section-cream .hub-divider,
+  .hub-section-cream .hub-row + .hub-row {
+    border-top-color: var(--hub-ink-2);
+  }
 }
 
 @media (forced-colors: active) {
   .hub-catalog-card,
-  .hub-catalog-cream {
+  .hub-catalog-cream,
+  .hub-page,
+  .hub-section,
+  .hub-section-flush,
+  .hub-section-cream,
+  .hub-surface-stone {
     forced-color-adjust: auto;
     background-color: Canvas;
     color: CanvasText;
-    border: 1px solid CanvasText;
+    border: 1px solid ButtonText;
   }
 
   .hub-catalog-tray {
@@ -221,14 +473,45 @@ dialog.product-quickview::backdrop {
     border-bottom: 1px solid GrayText;
   }
 
+  .hub-divider,
+  .hub-row + .hub-row,
+  .hub-section-cream .hub-divider,
+  .hub-section-cream .hub-row + .hub-row {
+    border-top: 1px solid GrayText;
+  }
+
   .hub-cream-chip,
   .hub-photo-trigger,
   .hub-tray-pill,
-  .hub-tray-badge {
+  .hub-tray-badge,
+  .hub-pill,
+  .hub-pill-primary,
+  .hub-section-cream .hub-pill,
+  .hub-section-cream .hub-pill-primary,
+  .hub-tab,
+  .hub-icon-slot {
     forced-color-adjust: auto;
     background-color: ButtonFace;
     color: ButtonText;
     border: 1px solid ButtonText;
+  }
+
+  .hub-tab[aria-selected="true"],
+  .hub-section-cream .hub-tab[aria-selected="true"] {
+    forced-color-adjust: auto;
+    background-color: Highlight;
+    color: HighlightText;
+    border: 1px solid Highlight;
+  }
+
+  .hub-link-quiet,
+  .hub-section-cream .hub-link-quiet {
+    color: LinkText;
+  }
+
+  .hub-dot-available {
+    forced-color-adjust: auto;
+    background-color: Highlight;
   }
 
   .hub-photo-trigger:focus-visible,
@@ -237,24 +520,45 @@ dialog.product-quickview::backdrop {
   .hub-cream-row-active:focus-visible,
   .hub-cream-row-muted:focus-visible,
   .hub-cream-chip:focus-visible,
-  .hub-catalog-tray:focus-visible {
+  .hub-catalog-tray:focus-visible,
+  .hub-row:focus-visible,
+  .hub-pill:focus-visible,
+  .hub-pill-primary:focus-visible,
+  .hub-link-quiet:focus-visible,
+  .hub-tab:focus-visible,
+  .hub-focus-dark:focus-visible,
+  .hub-section-cream a:focus-visible,
+  .hub-section-cream button:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  .hub-rail {
+    scroll-behavior: auto;
+  }
+
   .hub-cream-input-row,
   .hub-photo-trigger,
   .hub-cream-row-active,
   .hub-cream-row-muted,
   .hub-cream-chip,
   .hub-catalog-tray,
-  .hub-tray-pill {
+  .hub-tray-pill,
+  .hub-row,
+  .hub-icon-slot,
+  .hub-pill,
+  .hub-pill-primary,
+  .hub-link-quiet,
+  .hub-tab {
     transition: none;
   }
 
-  .hub-photo-trigger:active:not(:disabled) {
+  .hub-photo-trigger:active:not(:disabled),
+  .hub-pill:active:not(:disabled),
+  .hub-pill-primary:active:not(:disabled) {
     transform: none;
   }
 }
