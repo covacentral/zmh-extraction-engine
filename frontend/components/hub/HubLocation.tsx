@@ -1,6 +1,7 @@
 'use client';
 
 import type { PublicHubData } from '../../lib/commerce/publicHub';
+import { tintClass } from '../../lib/hub/glass';
 import { HUB_COPY } from '../../lib/hub/microcopy';
 import { MapPinMonoIcon } from './icons';
 
@@ -43,7 +44,7 @@ export default function HubLocation({ data }: { data: HubLocationData }) {
           href={mapsLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="hub-pill shrink-0 inline-flex min-h-[38px] items-center justify-center px-3.5 py-2 text-xs font-bold"
+          className={`hub-pill ${tintClass('brand')} shrink-0 inline-flex min-h-[38px] items-center justify-center px-3.5 py-2 text-xs font-bold`}
         >
           {HUB_COPY.directions}
         </a>

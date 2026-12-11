@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { PublicHubData } from '../../lib/commerce/publicHub';
+import { tintClass } from '../../lib/hub/glass';
 import { HUB_COPY } from '../../lib/hub/microcopy';
 import {
   ChevronRightMonoIcon,
@@ -112,7 +113,7 @@ export default function HubAdvisors({
 
               <span
                 aria-hidden="true"
-                className="hub-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold"
+                className={`hub-pill ${tintClass('whatsapp')} shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold`}
               >
                 <WhatsappMonoIcon size={14} accented />
                 <ChevronRightMonoIcon size={13} />

@@ -66,3 +66,23 @@ export function accentForNetwork(name: string): AccentKey {
 export function accentStyle(key: AccentKey): { color: string } {
   return { color: `var(${ACCENT_TOKEN[key]})` };
 }
+
+export type TintKey = 'brand' | 'whatsapp';
+
+export const TINT_CLASS: Record<TintKey, 'hub-pill-brand' | 'hub-pill-wa'> = {
+  brand: 'hub-pill-brand',
+  whatsapp: 'hub-pill-wa',
+};
+
+export const RING_CLASS: Record<TintKey, 'hub-ring-brand' | 'hub-ring-wa'> = {
+  brand: 'hub-ring-brand',
+  whatsapp: 'hub-ring-wa',
+};
+
+export function tintClass(key: TintKey): string {
+  return TINT_CLASS[key];
+}
+
+export function ringClass(key: TintKey): string {
+  return RING_CLASS[key];
+}

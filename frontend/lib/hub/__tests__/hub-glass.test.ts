@@ -16,11 +16,15 @@ const EXPECTED_GLASS_TOKENS = {
   '--glass-fill-strong': 'rgba(255, 255, 255, 0.10)',
   '--glass-border': 'rgba(255, 255, 255, 0.14)',
   '--glass-border-top': 'rgba(255, 255, 255, 0.24)',
-  '--glass-blur': '18px',
-  '--glass-saturate': '1.15',
+  '--glass-blur': '20px',
+  '--glass-saturate': '1.3',
   '--glass-fallback': 'var(--hub-carbon)',
   '--glass-ink': '#F5F1EA',
-  '--glass-ink-2': '#C9C1B6',
+  '--glass-ink-2': '#D8D1C7',
+  '--glass-warm': '#9E472A',
+  '--glass-sheen': 'rgba(255, 255, 255, 0.14)',
+  '--glass-tint-brand': 'rgba(139, 58, 98, 0.38)',
+  '--glass-tint-wa': 'rgba(37, 211, 102, 0.16)',
 } as const;
 
 const EXPECTED_ACCENT_TOKENS: Record<`--accent-${AccentKey}`, string> = {

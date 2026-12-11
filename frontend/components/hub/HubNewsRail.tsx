@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { PublicHubData } from '../../lib/commerce/publicHub';
+import { ringClass } from '../../lib/hub/glass';
 import { HUB_COPY } from '../../lib/hub/microcopy';
 import { formatHubUrl, resolveButtonAvatarUrl, WhatsappMonoIcon } from './icons';
 
@@ -38,7 +39,9 @@ export default function HubNewsRail({
               rel="noopener noreferrer"
               className="hub-focus-dark flex w-[78px] shrink-0 flex-col items-center gap-2 rounded-xl py-1 text-center"
             >
-              <div className="hub-icon-slot w-14 h-14 rounded-full overflow-hidden flex items-center justify-center shrink-0">
+              <div
+                className={`hub-icon-slot ${ringClass('whatsapp')} w-14 h-14 rounded-full overflow-hidden flex items-center justify-center shrink-0`}
+              >
                 {showAvatar ? (
                   <img
                     src={avatarUrl}

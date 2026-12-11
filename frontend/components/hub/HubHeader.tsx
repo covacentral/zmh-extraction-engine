@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { PublicHubData } from '../../lib/commerce/publicHub';
+import { ringClass } from '../../lib/hub/glass';
 
 export type HubHeaderData = Pick<
   PublicHubData,
@@ -30,7 +31,9 @@ export default function HubHeader({
 
   return (
     <header className="hub-glass-header w-full flex items-center gap-3.5 mt-1">
-      <div className="hub-icon-slot w-[52px] h-[52px] rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+      <div
+        className={`hub-icon-slot ${ringClass('brand')} w-[52px] h-[52px] rounded-full overflow-hidden shrink-0 flex items-center justify-center`}
+      >
         {avatarSrc ? (
           <img
             src={avatarSrc}
