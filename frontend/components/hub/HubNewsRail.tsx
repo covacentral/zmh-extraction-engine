@@ -49,7 +49,7 @@ export default function HubNewsRail({
                     onError={() => setFailedIdx((p) => ({ ...p, [idx]: true }))}
                   />
                 ) : (
-                  <WhatsappMonoIcon size={22} />
+                  <WhatsappMonoIcon size={22} accented />
                 )}
               </div>
               <span className="text-xs font-medium hub-ink-on-dark line-clamp-2 w-full leading-snug">

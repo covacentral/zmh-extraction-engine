@@ -502,7 +502,7 @@ export default function ProductQuickView({
                     rel="noopener noreferrer"
                     className="hub-pill-primary flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-bold"
                   >
-                    <WhatsappMonoIcon size={17} />
+                    <WhatsappMonoIcon size={17} accented />
                     <span>{HUB_COPY.whatsapp}</span>
                   </a>
                 );

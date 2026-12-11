@@ -15,6 +15,30 @@
     --hub-ink-on-dark-2: #B8B0A6;
     --hub-available: #047857;
     --hub-hairline-dark: rgba(255, 255, 255, 0.08);
+    --in-oklab: ;
+    --glass-fill: rgba(255, 255, 255, 0.06);
+    --glass-fill-strong: rgba(255, 255, 255, 0.10);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-border-top: rgba(255, 255, 255, 0.24);
+    --glass-blur: 18px;
+    --glass-saturate: 1.15;
+    --glass-fallback: var(--hub-carbon);
+    --glass-ink: #F5F1EA;
+    --glass-ink-2: #C9C1B6;
+    --accent-whatsapp: #25D366;
+    --accent-instagram: #F26B9A;
+    --accent-facebook: #5C9DFF;
+    --accent-youtube: #FF6666;
+    --accent-pinterest: #F26D78;
+    --accent-x: #E7E5E4;
+    --accent-tiktok: #EDEDED;
+    --accent-web: #93A5FD;
+  }
+
+  @supports (background: linear-gradient(in oklab, red, blue)) {
+    :root {
+      --in-oklab: in oklab;
+    }
   }
 }
 
@@ -196,23 +220,55 @@ dialog.product-quickview::backdrop {
   }
 }
 
-/* ── Option B Unified Hub Surfaces, Controls & Rails ── */
+/* ── Warm Glassmorphism Hub Surfaces, Controls & Rails ── */
 .hub-page {
   background-color: var(--hub-bg-deep);
-  color: var(--hub-cream);
+  color: var(--glass-ink);
+  background-image:
+    radial-gradient(ellipse 90% 44% at 50% -6%, rgba(87, 83, 78, 0.2), transparent 64%),
+    radial-gradient(ellipse 80% 38% at 50% 106%, rgba(87, 83, 78, 0.12), transparent 58%);
 }
 
-.hub-section {
-  background-color: var(--hub-carbon);
-  color: var(--hub-cream);
-  border-radius: 1.25rem;
+@supports (color: color-mix(in oklab, red, blue)) {
+  .hub-page {
+    background-image:
+      radial-gradient(
+        ellipse 90% 44% at 50% -6% var(--in-oklab),
+        color-mix(in oklab, var(--brand-safe, #57534E) 22%, var(--hub-bg-deep)),
+        transparent 64%
+      ),
+      radial-gradient(
+        ellipse 80% 38% at 50% 106% var(--in-oklab),
+        color-mix(in oklab, var(--brand-safe, #57534E) 12%, var(--hub-bg-deep)),
+        transparent 58%
+      );
+  }
+}
+
+.hub-section,
+.hub-glass-header {
+  background-color: var(--glass-fallback);
+  background-color: var(--glass-fill);
+  color: var(--glass-ink);
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-border-top);
+  border-radius: 1.125rem;
   padding: 1rem 1.125rem;
 }
 
-.hub-section-flush {
-  background-color: var(--hub-carbon);
-  color: var(--hub-cream);
-  border-radius: 1.25rem;
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .hub-section,
+  .hub-glass-header {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  }
+}
+
+@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (backdrop-filter: blur(1px))) {
+  .hub-section,
+  .hub-glass-header {
+    background-color: var(--glass-fallback);
+  }
 }
 
 .hub-map-frame {
@@ -223,7 +279,12 @@ dialog.product-quickview::backdrop {
 .hub-section-cream {
   background-color: var(--hub-cream);
   color: var(--hub-ink);
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
+  border: 1px solid var(--glass-border);
+}
+
+dialog.product-quickview::backdrop {
+  background-color: rgba(20, 18, 16, 0.84);
 }
 
 .hub-surface-stone {
@@ -240,11 +301,15 @@ dialog.product-quickview::backdrop {
 }
 
 .hub-ink-on-dark {
-  color: var(--hub-cream);
+  color: var(--glass-ink);
 }
 
 .hub-ink-on-dark-muted {
-  color: var(--hub-ink-on-dark-2);
+  color: var(--glass-ink-2);
+}
+
+.hub-icon-accent {
+  color: var(--icon-accent, currentColor);
 }
 
 .hub-dot-available {
@@ -252,7 +317,7 @@ dialog.product-quickview::backdrop {
 }
 
 .hub-dot-muted {
-  background-color: var(--hub-ink-on-dark-2);
+  background-color: var(--glass-ink-2);
 }
 
 .hub-section-cream .hub-dot-muted {
@@ -284,7 +349,7 @@ dialog.product-quickview::backdrop {
 }
 
 .hub-row:hover {
-  background-color: rgba(250, 247, 242, 0.04);
+  background-color: var(--glass-fill-strong);
 }
 
 .hub-section-cream .hub-row:hover {
@@ -292,21 +357,27 @@ dialog.product-quickview::backdrop {
 }
 
 .hub-icon-slot {
-  background-color: rgba(250, 247, 242, 0.06);
-  color: var(--hub-cream);
+  background-color: var(--glass-fill);
+  color: var(--glass-ink);
   transition: background-color 150ms ease-out;
 }
 
 .hub-icon-slot:hover,
 a:hover > .hub-icon-slot {
-  background-color: rgba(250, 247, 242, 0.11);
+  background-color: var(--glass-fill-strong);
 }
 
 .hub-pill {
   background-color: var(--hub-cream);
   color: var(--hub-ink);
   border-radius: 9999px;
-  transition: opacity 150ms ease-out, transform 150ms ease-out;
+  transition: background-color 150ms ease-out, opacity 150ms ease-out, transform 150ms ease-out;
+}
+
+.hub-section:not(.hub-section-cream) .hub-pill {
+  background-color: var(--glass-fill-strong);
+  color: var(--glass-ink);
+  border: 1px solid var(--glass-border);
 }
 
 .hub-section-cream .hub-pill {
@@ -344,14 +415,14 @@ a:hover > .hub-icon-slot {
 }
 
 .hub-link-quiet {
-  color: var(--hub-ink-on-dark-2);
+  color: var(--glass-ink-2);
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color 150ms ease-out;
 }
 
 .hub-link-quiet:hover {
-  color: var(--hub-cream);
+  color: var(--glass-ink);
   text-decoration-thickness: 2px;
 }
 
@@ -364,21 +435,25 @@ a:hover > .hub-icon-slot {
 }
 
 .hub-tab {
-  background-color: transparent;
-  color: var(--hub-ink-on-dark-2);
+  background-color: var(--glass-fill);
+  color: var(--glass-ink-2);
   border-radius: 9999px;
   min-height: 36px;
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
 .hub-tab:hover {
-  color: var(--hub-cream);
-  background-color: rgba(250, 247, 242, 0.05);
+  color: var(--glass-ink);
+  background-color: var(--glass-fill-strong);
 }
 
 .hub-tab[aria-selected="true"] {
-  background-color: var(--hub-cream);
-  color: var(--hub-ink);
+  background-color: var(--glass-fill-strong);
+  color: var(--glass-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--brand-safe, var(--glass-ink));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .hub-section-cream .hub-tab[aria-selected="true"] {
@@ -424,6 +499,16 @@ a:hover > .hub-icon-slot {
   outline-offset: 2px;
 }
 
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .hub-section,
+  .hub-glass-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--glass-fallback);
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+}
+
 @media (prefers-contrast: more) {
   .hub-cream-input-row,
   .hub-cream-row-active,
@@ -433,7 +518,7 @@ a:hover > .hub-icon-slot {
 
   .hub-divider,
   .hub-row + .hub-row {
-    border-top-color: var(--hub-ink-on-dark-2);
+    border-top-color: var(--glass-ink-2);
   }
 
   .hub-section-cream .hub-divider,
@@ -446,14 +531,28 @@ a:hover > .hub-icon-slot {
   .hub-catalog-card,
   .hub-catalog-cream,
   .hub-page,
-  .hub-section,
-  .hub-section-flush,
   .hub-section-cream,
   .hub-surface-stone {
     forced-color-adjust: auto;
     background-color: Canvas;
     color: CanvasText;
     border: 1px solid ButtonText;
+  }
+
+  .hub-section,
+  .hub-glass-header {
+    forced-color-adjust: auto;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .hub-icon-accent,
+  .hub-section svg,
+  .hub-glass-header svg {
+    forced-color-adjust: auto;
   }
 
   .hub-catalog-tray {
@@ -486,6 +585,7 @@ a:hover > .hub-icon-slot {
   .hub-tray-badge,
   .hub-pill,
   .hub-pill-primary,
+  .hub-section:not(.hub-section-cream) .hub-pill,
   .hub-section-cream .hub-pill,
   .hub-section-cream .hub-pill-primary,
   .hub-tab,

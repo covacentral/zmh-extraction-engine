@@ -23,7 +23,7 @@ export default function HubSocialRow({ data }: { data: HubSocialRowData }) {
               className="hub-focus-dark flex min-h-[44px] min-w-[64px] flex-1 flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-center"
             >
               <span className="hub-icon-slot flex h-9 w-9 items-center justify-center rounded-full">
-                <SocialMonoIcon type={btn.type} />
+                <SocialMonoIcon type={btn.type} name={btn.name} />
               </span>
               <span className="text-[11px] font-medium hub-ink-on-dark-muted leading-tight line-clamp-1 w-full">
                 {btn.name}

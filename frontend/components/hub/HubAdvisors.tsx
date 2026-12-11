@@ -96,7 +96,7 @@ export default function HubAdvisors({
                       onError={() => setFailedIdx((p) => ({ ...p, [key]: true }))}
                     />
                   ) : (
-                    <WhatsappMonoIcon size={19} />
+                    <WhatsappMonoIcon size={19} accented />
                   )}
                 </div>
 
@@ -114,7 +114,7 @@ export default function HubAdvisors({
                 aria-hidden="true"
                 className="hub-pill shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold"
               >
-                <WhatsappMonoIcon size={14} />
+                <WhatsappMonoIcon size={14} accented />
                 <ChevronRightMonoIcon size={13} />
               </span>
             </a>

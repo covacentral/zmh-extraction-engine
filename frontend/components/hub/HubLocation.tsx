@@ -21,11 +21,11 @@ export default function HubLocation({ data }: { data: HubLocationData }) {
   const mapsLink = loc.mapUrl || `https://maps.google.com/maps?q=${mapsQuery}`;
 
   return (
-    <section className="hub-section-flush w-full overflow-hidden flex flex-col">
-      <div className="flex items-start justify-between gap-3 p-4">
+    <section className="hub-section w-full overflow-hidden flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <span className="hub-icon-slot w-10 h-10 rounded-xl shrink-0 flex items-center justify-center">
-            <MapPinMonoIcon size={18} />
+            <MapPinMonoIcon size={18} accented />
           </span>
           <div className="flex flex-col min-w-0 flex-1">
             <h2 className="text-xs font-semibold uppercase tracking-wider hub-ink-on-dark-muted">
@@ -49,16 +49,18 @@ export default function HubLocation({ data }: { data: HubLocationData }) {
         </a>
       </div>
 
-      <div className="hub-divider w-full overflow-hidden">
-        <iframe
-          title={HUB_COPY.location}
-          src={embedUrl}
-          width="100%"
-          height="220"
-          className="hub-map-frame w-full"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
+      <div className="hub-divider w-full overflow-hidden rounded-xl pt-3">
+        <div className="w-full overflow-hidden rounded-xl">
+          <iframe
+            title={HUB_COPY.location}
+            src={embedUrl}
+            width="100%"
+            height="220"
+            className="hub-map-frame w-full"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
       </div>
     </section>
   );

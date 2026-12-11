@@ -406,16 +406,18 @@ export default function ClientPage({ commerceId, data, themeHex, RENDER_API = ''
               return (
                 <div
                   key={`${promoId}-${idx}`}
-                  className="hub-section-flush w-full aspect-square overflow-hidden"
+                  className="hub-section w-full overflow-hidden"
                 >
-                  <img
-                    src={`${RENDER_API}/api/avatar/${encodeURIComponent(promoId)}`}
-                    alt={`Promocion ${idx + 1}`}
-                    width={448}
-                    height={448}
-                    className="w-full h-full object-cover"
-                    onError={() => setFailedPromos((p) => ({ ...p, [idx]: true }))}
-                  />
+                  <div className="w-full aspect-square overflow-hidden rounded-xl">
+                    <img
+                      src={`${RENDER_API}/api/avatar/${encodeURIComponent(promoId)}`}
+                      alt={`Promocion ${idx + 1}`}
+                      width={448}
+                      height={448}
+                      className="w-full h-full object-cover"
+                      onError={() => setFailedPromos((p) => ({ ...p, [idx]: true }))}
+                    />
+                  </div>
                 </div>
               );
             })}

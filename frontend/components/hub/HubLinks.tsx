@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { PublicHubData } from '../../lib/commerce/publicHub';
+import { accentForNetwork } from '../../lib/hub/glass';
 import { HUB_COPY } from '../../lib/hub/microcopy';
 import { ChevronRightMonoIcon, formatHubUrl, GlobeMonoIcon } from './icons';
 
@@ -56,7 +57,10 @@ export default function HubLinks({
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <span className="hub-icon-slot w-9 h-9 rounded-xl shrink-0 flex items-center justify-center">
-                  <GlobeMonoIcon size={17} />
+                  <GlobeMonoIcon
+                    size={17}
+                    accentKey={accentForNetwork(btn.type || btn.url || btn.name)}
+                  />
                 </span>
                 <div className="flex flex-col min-w-0 flex-1">
                   <span className="text-sm font-semibold hub-ink-on-dark leading-snug break-words">
