@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ACCENT_TOKEN, accentForNetwork, accentStyle, type AccentKey } from '../glass';
 
 const FRONTEND_ROOT = path.resolve(process.cwd());
+const PRE_GLASS_BASELINE_COMMIT = '3571bcaf';
+const PROTECTED_BLOCK_SHA256 =
+  '8c843126987b16e3da2330ea2f76ed9a80e3e32d924eb2569a693f1d3e1dc3e0';
 
 const EXPECTED_GLASS_TOKENS = {
   '--glass-fill': 'rgba(255, 255, 255, 0.06)',
@@ -136,34 +140,53 @@ test('Part E.1 — globals.css declares exact D4/D5 --glass-* and --accent-* tok
     /\.hub-section-cream\s*\.hub-pill-primary\s*\{[\s\S]*?background-color:\s*var\(--hub-ink\);/
   );
 
-  // D7: protected block (lines 18..197 of globals.css) must be byte-identical to pre-glass baseline
+  // D7: protected block (lines 18..197 of pre-glass globals.css) must be byte-identical to immutable baseline 3571bcaf & SHA-256
   const repoRoot = path.resolve(FRONTEND_ROOT, '..');
-  const headGlobals = execFileSync('git', ['show', 'HEAD:frontend/app/globals.css'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-  }).replace(/\r\n/g, '\n');
   const curGlobals = globalsCss.replace(/\r\n/g, '\n');
 
+  const protectedStartMarker = 'dialog.product-quickview[open]';
   const marker = '/* ── Option B: Seamless Continuous Dual-Tray Catalog Card ── */';
-  const legacyNextMarker = '/* ── Option B Unified Hub Surfaces, Controls & Rails ── */';
-  const glassNextMarker = '/* ── Warm Glassmorphism Hub Surfaces, Controls & Rails ── */';
-  const resolvedHeadEndMarker = headGlobals.includes(glassNextMarker)
-    ? glassNextMarker
-    : legacyNextMarker;
+  const baselineEndMarker = '/* ── Option B Unified Hub Surfaces, Controls & Rails ── */';
+  const glassEndMarker = '/* ── Warm Glassmorphism Hub Surfaces, Controls & Rails ── */';
 
-  const headProtected = headGlobals.slice(
-    headGlobals.indexOf('dialog.product-quickview[open]'),
-    headGlobals.indexOf(resolvedHeadEndMarker)
+  const curStartIdx = curGlobals.indexOf(protectedStartMarker);
+  const curEndIdx = curGlobals.indexOf(glassEndMarker);
+  assert.ok(curStartIdx !== -1 && curEndIdx > curStartIdx, 'Protected block markers must exist in globals.css');
+
+  const curProtected = curGlobals.slice(curStartIdx, curEndIdx);
+  assert.ok(curProtected.includes(marker));
+
+  const curProtectedSha256 = createHash('sha256').update(curProtected, 'utf8').digest('hex');
+  assert.equal(
+    curProtectedSha256,
+    PROTECTED_BLOCK_SHA256,
+    'Protected Option B catalog card block in globals.css must match pinned pre-glass SHA-256 byte-for-byte'
   );
-  const curProtected = curGlobals.slice(
-    curGlobals.indexOf('dialog.product-quickview[open]'),
-    curGlobals.indexOf(glassNextMarker)
+
+  // Self-verify 1-byte sensitivity: flipping a single byte MUST break the hash
+  const mutatedProtected =
+    (curProtected[0] === 'd' ? 'D' : 'd') + curProtected.slice(1);
+  assert.notEqual(
+    createHash('sha256').update(mutatedProtected, 'utf8').digest('hex'),
+    PROTECTED_BLOCK_SHA256
   );
-  assert.ok(headProtected.includes(marker));
+
+  const baselineGlobals = execFileSync(
+    'git',
+    ['show', `${PRE_GLASS_BASELINE_COMMIT}:frontend/app/globals.css`],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    }
+  ).replace(/\r\n/g, '\n');
+  const baseStartIdx = baselineGlobals.indexOf(protectedStartMarker);
+  const baseEndIdx = baselineGlobals.indexOf(baselineEndMarker);
+  assert.ok(baseStartIdx !== -1 && baseEndIdx > baseStartIdx, 'Baseline commit markers missing');
+  const baselineProtected = baselineGlobals.slice(baseStartIdx, baseEndIdx);
   assert.equal(
     curProtected,
-    headProtected,
-    'Protected Option B catalog card block in globals.css must be byte-identical to HEAD'
+    baselineProtected,
+    `Protected Option B catalog card block in globals.css must be byte-identical to pre-glass commit ${PRE_GLASS_BASELINE_COMMIT}`
   );
 });
 
