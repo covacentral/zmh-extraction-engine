@@ -6,6 +6,7 @@ import {
   safeLog,
   type SafeImageMime,
 } from './index';
+import { parseChannelAvatarKey } from './channelAvatar';
 
 export const AVATAR_MAX_BYTES = 512 * 1024;
 export const AVATAR_FETCH_TIMEOUT_MS = 5_000;
@@ -16,12 +17,15 @@ export const ALLOWED_WHATSAPP_CDN_HOSTS: ReadonlySet<string> = new Set([
 
 const DEFAULT_BOT_SERVER_URL = 'https://botwhatsappbeily-333769495786.us-west1.run.app';
 const AVATAR_CACHE_HEADER = 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800';
+const CHANNEL_FALLBACK_CACHE_HEADER = 'public, max-age=600, s-maxage=3600';
 const SVG_CSP_HEADER = "default-src 'none'; style-src 'unsafe-inline'";
 const CIRCLE_SVG_CSP_HEADER = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 
 export interface AvatarHandlerDeps {
   fetchFn?: typeof fetch;
   lookupCachedAvatarUrl?: (jid: string) => Promise<string | null>;
+  isOwnedChannelCode?: (channelCode: string) => Promise<boolean>;
+  lookupChannelAvatarUrl?: (channelCode: string) => Promise<string | null>;
   botServerUrl?: string;
   rateLimiter?: (key: string) => boolean;
 }
@@ -240,8 +244,10 @@ export function createAvatarGetHandler(deps: AvatarHandlerDeps = {}) {
   return async function handleAvatarGet(
     input: AvatarHandlerInput
   ): Promise<AvatarHandlerResult> {
-    const validJid = parseWhatsappJid(input.rawJid);
-    if (!validJid) {
+    const channelCode = parseChannelAvatarKey(input.rawJid);
+    const validJid = channelCode ? null : parseWhatsappJid(input.rawJid);
+
+    if (!channelCode && !validJid) {
       return {
         status: 400,
         headers: {
@@ -269,9 +275,84 @@ export function createAvatarGetHandler(deps: AvatarHandlerDeps = {}) {
 
     const isCircle = input.shape === 'circle';
 
+    if (channelCode) {
+      if (!deps.lookupChannelAvatarUrl) {
+        return {
+          status: 404,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-Content-Type-Options': 'nosniff',
+            'Cache-Control': 'public, max-age=60, s-maxage=300',
+          },
+          body: JSON.stringify({ error: 'channel_not_found' }),
+        };
+      }
+
+      if (deps.isOwnedChannelCode) {
+        let owned = false;
+        try {
+          owned = await deps.isOwnedChannelCode(channelCode);
+        } catch (err) {
+          safeLog('avatar.channelOwnership', err);
+        }
+        if (!owned) {
+          return {
+            status: 404,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'X-Content-Type-Options': 'nosniff',
+              'Cache-Control': 'public, max-age=60, s-maxage=300',
+            },
+            body: JSON.stringify({ error: 'channel_not_found' }),
+          };
+        }
+      }
+
+      let channelImgUrl: string | null = null;
+      try {
+        channelImgUrl = await deps.lookupChannelAvatarUrl(channelCode);
+      } catch (err) {
+        safeLog('avatar.channelLookup', err);
+      }
+
+      if (!deps.isOwnedChannelCode && channelImgUrl === null) {
+        return {
+          status: 404,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-Content-Type-Options': 'nosniff',
+            'Cache-Control': 'public, max-age=60, s-maxage=300',
+          },
+          body: JSON.stringify({ error: 'channel_not_found' }),
+        };
+      }
+
+      if (channelImgUrl) {
+        // Channel images MUST come strictly from ALLOWED_WHATSAPP_CDN_HOSTS (never bot origin)
+        const verified = await fetchVerifiedImage(channelImgUrl, null, fetchFn);
+        if (verified) {
+          return formatVerifiedImageResponse(verified.bytes, verified.mime, isCircle);
+        }
+      }
+
+      return {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Content-Security-Policy': SVG_CSP_HEADER,
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Disposition': 'inline',
+          'Cache-Control': CHANNEL_FALLBACK_CACHE_HEADER,
+        },
+        body: generateSafeFallbackSvg(`${channelCode}@newsletter`),
+      };
+    }
+
+    const safeJid = validJid as string;
+
     if (deps.lookupCachedAvatarUrl) {
       try {
-        const cachedUrl = await deps.lookupCachedAvatarUrl(validJid);
+        const cachedUrl = await deps.lookupCachedAvatarUrl(safeJid);
         if (cachedUrl) {
           const verified = await fetchVerifiedImage(cachedUrl, allowedBotOrigin, fetchFn);
           if (verified) {
@@ -284,7 +365,7 @@ export function createAvatarGetHandler(deps: AvatarHandlerDeps = {}) {
     }
 
     if (allowedBotOrigin) {
-      const botAvatarUrl = `${allowedBotOrigin}/api/avatar/${encodeURIComponent(validJid)}`;
+      const botAvatarUrl = `${allowedBotOrigin}/api/avatar/${encodeURIComponent(safeJid)}`;
       const verified = await fetchVerifiedImage(botAvatarUrl, allowedBotOrigin, fetchFn);
       if (verified) {
         return formatVerifiedImageResponse(verified.bytes, verified.mime, isCircle);
@@ -300,7 +381,7 @@ export function createAvatarGetHandler(deps: AvatarHandlerDeps = {}) {
         'Content-Disposition': 'inline',
         'Cache-Control': AVATAR_CACHE_HEADER,
       },
-      body: generateSafeFallbackSvg(validJid),
+      body: generateSafeFallbackSvg(safeJid),
     };
   };
 }

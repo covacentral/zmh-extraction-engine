@@ -3,13 +3,12 @@ import ClientPage from '../../app/[comercio]/ClientPage';
 import type { ClientCatalogConfig } from '../catalog/types';
 import type { CommerceDocument } from '../commerceResolver';
 import type { EcometriClientConfig } from '../ecometri/types';
-import { parseWhatsappJid, safeJsonLd, safeLog } from '../security';
+import { parseWhatsappJid, safeJsonLd } from '../security';
 import { buildHubJsonLdObject } from '../seo';
 import { toPublicHubData } from './publicHub';
 import { CANONICAL_SITE_ORIGIN, PRIMARY_COMMERCE_ID } from './tenant';
 
 const RENDER_API = process.env.NEXT_PUBLIC_RENDER_API || '';
-const CHANNEL_PATH_RE = /^\/channel\/([A-Za-z0-9_-]{6,64})\/?$/;
 
 function getVersionToken(seed: string, updatedAt: unknown): string {
   let ts = '';
@@ -92,82 +91,22 @@ export function buildHubMetadata(
   return meta;
 }
 
-function normalizeWhatsappChannelUrl(rawUrl: unknown): string | null {
-  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) {
-      return null;
-    }
-    const host = parsed.hostname.toLowerCase();
-    if (host !== 'whatsapp.com' && host !== 'www.whatsapp.com') {
-      return null;
-    }
-    const match = parsed.pathname.match(CHANNEL_PATH_RE);
-    if (!match) return null;
-    return `https://www.whatsapp.com/channel/${match[1]}`;
-  } catch {
-    return null;
-  }
-}
-
-async function scrapeChannelOgImage(channelUrl: string): Promise<string | null> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 3_000);
-  try {
-    const resp = await fetch(channelUrl, {
-      redirect: 'error',
-      signal: controller.signal,
-      next: { revalidate: 3600 },
-    } as RequestInit);
-    if (!resp.ok) return null;
-    const html = (await resp.text()).slice(0, 120_000);
-    const imageMatch =
-      html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i) ||
-      html.match(/<meta[^>]*content="([^"]+)"[^>]*property="og:image"/i);
-    if (!imageMatch || !imageMatch[1]) return null;
-
-    const candidate = imageMatch[1].replace(/&amp;/g, '&').trim();
-    const imgUrl = new URL(candidate);
-    const imgHost = imgUrl.hostname.toLowerCase();
-    if (
-      imgUrl.protocol === 'https:' &&
-      !imgUrl.username &&
-      !imgUrl.password &&
-      !imgUrl.port &&
-      (imgHost === 'pps.whatsapp.net' || imgHost === 'mmg.whatsapp.net')
-    ) {
-      return imgUrl.toString();
-    }
-    return null;
-  } catch (err) {
-    safeLog('hub.channelOgImage', err);
-    return null;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-async function enhanceChannelButtons(rawButtons: unknown): Promise<Record<string, unknown>[]> {
+function sanitizeChannelButtonsForSsr(rawButtons: unknown): Record<string, unknown>[] {
   if (!Array.isArray(rawButtons)) return [];
-  return Promise.all(
-    rawButtons.slice(0, 60).map(async (rawBtn) => {
-      if (!rawBtn || typeof rawBtn !== 'object' || Array.isArray(rawBtn)) {
-        return {};
-      }
-      const btn = rawBtn as Record<string, unknown>;
-      const safeChannelUrl = normalizeWhatsappChannelUrl(btn.url);
-      const scrapedImage = safeChannelUrl ? await scrapeChannelOgImage(safeChannelUrl) : null;
-      return {
-        name: btn.name,
-        role: btn.role,
-        type: btn.type,
-        url: btn.url,
-        phone: btn.phone,
-        scrapedImage,
-      };
-    })
-  );
+  return rawButtons.slice(0, 60).map((rawBtn) => {
+    if (!rawBtn || typeof rawBtn !== 'object' || Array.isArray(rawBtn)) {
+      return {};
+    }
+    const btn = rawBtn as Record<string, unknown>;
+    return {
+      name: btn.name,
+      role: btn.role,
+      type: btn.type,
+      url: btn.url,
+      phone: btn.phone,
+      scrapedImage: null,
+    };
+  });
 }
 
 export interface RenderHubPageOptions {
@@ -184,7 +123,7 @@ export async function renderHubPage({
   catalog,
   ecometriClient,
 }: RenderHubPageOptions): Promise<JSX.Element> {
-  const enhancedButtons = await enhanceChannelButtons(data?.buttons);
+  const enhancedButtons = sanitizeChannelButtonsForSsr(data?.buttons);
 
   const publicHub = toPublicHubData(data, {
     id: commerceId,

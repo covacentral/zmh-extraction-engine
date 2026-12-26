@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PublicHubData } from '../../lib/commerce/publicHub';
 import { ringClass } from '../../lib/hub/glass';
 import { HUB_COPY } from '../../lib/hub/microcopy';
@@ -16,6 +16,23 @@ export default function HubNewsRail({
   renderApi?: string;
 }) {
   const [failedIdx, setFailedIdx] = useState<Record<number, boolean>>({});
+  const imgRefs = useRef<Record<number, HTMLImageElement | null>>({});
+
+  useEffect(() => {
+    const preHydrationFailed: number[] = [];
+    for (const [k, img] of Object.entries(imgRefs.current)) {
+      if (img && img.complete && img.naturalWidth === 0) {
+        preHydrationFailed.push(Number(k));
+      }
+    }
+    if (preHydrationFailed.length > 0) {
+      setFailedIdx((prev) => {
+        const next = { ...prev };
+        for (const i of preHydrationFailed) next[i] = true;
+        return next;
+      });
+    }
+  }, [data.channels]);
 
   if (!data.channels || data.channels.length === 0) return null;
 
@@ -44,6 +61,9 @@ export default function HubNewsRail({
               >
                 {showAvatar ? (
                   <img
+                    ref={(el) => {
+                      imgRefs.current[idx] = el;
+                    }}
                     src={avatarUrl}
                     alt={btn.name}
                     width={56}

@@ -1,5 +1,6 @@
 import type { PublicHubButton } from '../../lib/commerce/publicHub';
 import { accentForNetwork, accentStyle, type AccentKey } from '../../lib/hub/glass';
+import { extractWhatsappChannelCode } from '../../lib/security/channelAvatar';
 
 export function formatHubUrl(rawUrl: string, phone?: string): string {
   if (!rawUrl && phone) return `https://wa.me/${phone.replace(/\D/g, '')}`;
@@ -16,6 +17,10 @@ export function resolveButtonAvatarUrl(
   btn: PublicHubButton,
   renderApi = ''
 ): string {
+  const channelCode = extractWhatsappChannelCode(btn.url);
+  if (channelCode) {
+    return `${renderApi}/api/avatar/channel-${encodeURIComponent(channelCode)}`;
+  }
   if (btn.scrapedImage) return btn.scrapedImage;
   const url = btn.url || '';
   let waId = btn.phone || '';

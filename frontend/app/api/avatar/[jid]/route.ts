@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { PRIMARY_COMMERCE_ID } from '../../../../lib/commerce/tenant';
+import { resolveCommerce } from '../../../../lib/commerceResolver';
 import { db } from '../../../../lib/firebaseAdmin';
 import { createAvatarGetHandler } from '../../../../lib/security/avatarHandler';
+import {
+  fetchWhatsappChannelOgImage,
+  isChannelCodeOwnedByButtons,
+} from '../../../../lib/security/channelAvatar';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +21,13 @@ const handleAvatarGet = createAvatarGetHandler({
     if (!doc.exists) return null;
     const url = doc.data()?.url;
     return typeof url === 'string' && url.trim() ? url.trim() : null;
+  },
+  isOwnedChannelCode: async (channelCode: string) => {
+    const resolved = await resolveCommerce(PRIMARY_COMMERCE_ID);
+    return isChannelCodeOwnedByButtons(channelCode, resolved?.data?.buttons);
+  },
+  lookupChannelAvatarUrl: async (channelCode: string) => {
+    return fetchWhatsappChannelOgImage(channelCode);
   },
 });
 

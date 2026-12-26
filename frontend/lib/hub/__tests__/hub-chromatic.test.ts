@@ -312,6 +312,10 @@ test('Chromatic v2 (b, c, d, e, h) — WCAG >= 4.5:1 worst-stop math across brig
   const forcedBlock =
     globalsCss.split('@media (forced-colors: active)')[1]?.split('@media (prefers-reduced-motion: reduce)')[0] || '';
   assert.match(forcedBlock, /\.hub-page[\s\S]*?background-image:\s*none;/);
+  assert.match(
+    forcedBlock,
+    /\.hub-ink-on-dark,[\s\S]*?\.hub-ink-on-dark-muted\s*\{\s*color:\s*CanvasText;\s*\}/
+  );
   for (const cls of ['.hub-ring-brand', '.hub-ring-wa', '.hub-pill-wa', '.hub-pill-brand', '.hub-tab[aria-selected="true"]']) {
     assert.ok(forcedBlock.includes(cls), `Missing ${cls} fallback in forced-colors: active`);
   }

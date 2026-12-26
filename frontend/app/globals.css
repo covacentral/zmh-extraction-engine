@@ -681,6 +681,13 @@ a:hover > .hub-icon-slot {
     forced-color-adjust: auto;
   }
 
+  .hub-ink,
+  .hub-ink-muted,
+  .hub-ink-on-dark,
+  .hub-ink-on-dark-muted {
+    color: CanvasText;
+  }
+
   .hub-catalog-tray {
     forced-color-adjust: auto;
     background-color: Canvas;
